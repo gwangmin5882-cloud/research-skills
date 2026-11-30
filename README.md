@@ -11,7 +11,7 @@
 | **ai-work-review** (AI 결과 검수) | AI에게 분석·논문 문장·요약을 맡길 때, 맡기기 전에 내 해석과 비교하고, 결과 뒤에 틀릴 수 있는 경우·원문 위치·AI가 정한 것·교수님 질문을 붙입니다. 거절한 결과는 규칙 한 줄로 남깁니다. | "검수해줘", "믿어도 돼?", "교수님이라면 뭐라고 할까?" |
 | **paper-polish** (논문 번역·다듬기) | 논문 문단을 번역하고(영어 논문을 한국어로 읽기, 한국어 초안을 영어로) 영어 초안을 다듬되, 숫자·단위·인용·그림 번호가 안 바뀐 것을 스크립트로 대조합니다(영어와 한국어 사이에서도). 원문과 번역을 나란히 보여 주고 연구실 용어집을 점검합니다. | "이 논문 문단 번역해줘", "영어 다듬어줘", "원문과 나란히" |
 
-모두 **무료**입니다. 유료 API를 쓰지 않고, 스크립트는 Python 표준 라이브러리로 돌아갑니다(그래프만 matplotlib 필요).
+모두 **무료**입니다. 유료 API를 쓰지 않고, 스크립트는 Python 표준 라이브러리로 돌아갑니다(그래프는 matplotlib, 그림 PDF 점검은 PyMuPDF가 필요).
 
 ## 설치
 
@@ -30,7 +30,7 @@ npx skills add gwangmin5882-cloud/research-skills
 
 **직접 복사**: `skills/` 안의 폴더를 `~/.claude/skills/`(개인용) 또는 프로젝트의 `.claude/skills/`에 복사합니다.
 
-**필요한 것**: Python 3.8 이상. 그래프를 그리려면 `pip install matplotlib`, 엑셀 파일을 읽으려면 `pip install openpyxl`.
+**필요한 것**: Python 3.8 이상. 그래프를 그리려면 `pip install matplotlib`, 그림 PDF를 점검하려면 `pip install pymupdf`, 엑셀 파일을 읽으려면 `pip install openpyxl`.
 
 ### Claude 말고 다른 AI에서 쓰기
 
@@ -44,7 +44,7 @@ npx skills add gwangmin5882-cloud/research-skills
 | Gemini CLI | `npx skills add` | `remember-rules`는 `--targets gemini`로 `GEMINI.md`에 기록 |
 | ChatGPT, Grok 앱 | 스킬 업로드 (코드 실행이 안 되면 `SKILL.md`의 "스크립트를 실행할 수 없을 때" 절차를 따름) | `remember-rules`는 `export`로 뽑은 문장을 맞춤 설정에 붙여 넣기 |
 
-Claude 계열 모델 말고 실제로 돌려 본 도구는 아직 없습니다. 위 파일 위치는 각 도구의 문서를 따른 것이니, 처음 쓸 때 한 번 확인해 주세요.
+Claude 말고는 OpenAI Codex(GPT)에서 돌려 봤습니다. `remember-rules`(규칙 저장 후 새 세션·다른 폴더에서 적용), `auto-result-report`(실험 결과 정리 3회), `figure-table-prep`(한 단 폭 파이프라인 그림 2회: 모두 점검 통과), `paper-polish`(영어 논문 문단 번역 2회: 숫자·단위 차이 0, 문장별 나란히 표), `ai-work-review`(검수 노트 2회: 모두 붙음)입니다. Gemini CLI, Cursor, ChatGPT·Grok 앱에서는 돌려 보지 못했습니다. 위 파일 위치는 각 도구의 문서를 따른 것이니, 처음 쓸 때 한 번 확인해 주세요.
 
 ---
 
@@ -206,6 +206,9 @@ AI가 쓴 분석과 논문 문장은 그럴듯해서 놓치기 쉽습니다. 이
 
 - fake-paper-detector: 책, 학위논문, 국내 학술지, 나온 지 얼마 안 된 논문은 DB에 없을 수 있어서 "찾을 수 없음"이 곧 가짜라는 뜻은 아닙니다. 주장 판정은 초록만 보기 때문에, 확신이 없으면 "판단 불가"로 둡니다. OpenAlex 키워드 검색은 API 키가 없으면 제한되므로 `OPENALEX_API_KEY` 환경변수를 설정하면 더 많이 찾습니다.
 - auto-result-report: 독립 표본 비교(Welch t-검정)만 제공합니다. 대응 표본, 비모수 검정, 혼합모형 등이 필요하면 별도 분석이 필요합니다.
+- figure-table-prep: 점검은 글자 상자의 위치로 겹침과 잘림을 계산하는 것이라, 그림이 좋은지(의미, 색, 가독성)는 말해 주지 않습니다. 단 폭과 글꼴 같은 규정은 예시 값이니 투고처의 작성 지침으로 확인하세요. `check_tables.py`의 `NOT_IN_SUMMARY`는 직접 계산한 값에도 나오므로 설명하거나 지워야 합니다.
+- paper-polish: 숫자와 번호가 같다는 것을 확인할 뿐, 번역이 정확한지는 사람이 읽어야 합니다. %와 percentage points의 차이는 잡지 못합니다.
+- ai-work-review: 점검 질문을 붙이는 것이지 결과가 맞다고 보증하지 않습니다. 원문 위치도 AI가 적은 것이라 직접 열어 확인해야 합니다.
 - remember-rules: 실제로 새 세션에서 적용되는 것은 Claude Code(Opus 5, Sonnet, Haiku)에서만 확인했습니다. `AGENTS.md`, `GEMINI.md`, `.cursor/rules`에 쓰는 위치는 각 도구의 문서를 따랐고 해당 도구에서는 아직 돌려 보지 못했습니다. 이미 열려 있는 세션에는 적용되지 않고, 새로 여는 세션부터 적용됩니다.
 
 ## 근거 자료
@@ -218,13 +221,16 @@ AI가 쓴 분석과 논문 문장은 그럴듯해서 놓치기 쉽습니다. 이
 
 ## English
 
-Three free agent skills for research:
+Six free agent skills for research:
 
-- **fake-paper-detector** verifies that references exist via Crossref, OpenAlex, arXiv and DataCite. It flags fabricated entries, wrong metadata, DOIs that point to a different paper, and placeholders, then judges from abstracts whether each source supports the sentence citing it. Use `--lang en` for English reports.
-- **auto-result-report** turns result CSV/XLSX files into descriptive statistics, Welch's t-tests with Holm correction and effect sizes, publication-style figures that the agent visually checks and fixes, and a short report where every number comes from the computed summary.
-- **remember-rules** turns standing requests made in conversation ("always answer tersely") into numbered rules with scope and exceptions, saves them to `preferences.md`, and has `CLAUDE.md` import that file so new sessions follow them. It can list, update and remove rules, and backs up before every write. Tested on Claude Code only.
+- **fake-paper-detector** verifies that references exist via Crossref, OpenAlex, arXiv, DataCite, DBLP and Semantic Scholar. It flags fabricated entries, wrong metadata, DOIs that point to a different paper, and placeholders, then judges from abstracts whether each source supports the sentence citing it. Use `--lang en` for English reports.
+- **auto-result-report** turns result CSV/XLSX files into descriptive statistics (Welch's t-tests with Holm correction, effect sizes) and a short report where every number comes from the computed summary and every sentence is checked against it. Figures and tables come from the next skill.
+- **figure-table-prep** makes journal-ready figures (lab fonts, colours, column width) and paper tables straight from the computed summary, and checks them by calculation: overlapping or clipped text, text too small at the column width, fonts and image resolution in the PDF (with an annotated preview), and every table value traced to the summary files.
+- **remember-rules** turns standing requests made in conversation ("always answer tersely") and prohibitions ("never use emoji") into numbered rules with scope and exceptions, saves them for new sessions, and writes them to the file your tool reads (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor rules).
+- **ai-work-review** makes the agent add a review note to analysis and writing it produced: where the conclusion could be wrong, where each claim comes from, what it decided on its own, what a skeptical advisor would ask.
+- **paper-polish** translates a paper passage (English to Korean for reading, Korean draft to English) or polishes academic English without changing any number, unit, citation or figure reference, shows original and translation side by side, and proves it with a script that works across Korean and English.
 
-Install with `/plugin marketplace add gwangmin5882-cloud/research-skills` (Claude Code) or `npx skills add gwangmin5882-cloud/research-skills`. Requires Python 3.8+, plus matplotlib for figures.
+Install with `/plugin marketplace add gwangmin5882-cloud/research-skills` (Claude Code) or `npx skills add gwangmin5882-cloud/research-skills`. Requires Python 3.8+, plus matplotlib for figures and PyMuPDF for the PDF check. Tested on Claude Code with Claude models, and on OpenAI Codex with GPT; small samples (3 runs per condition), see the Korean sections for the numbers.
 
 [`benchmark/`](benchmark/README.md) compares the same agent with and without the skills in one shared Python environment (3 runs each). Citation checking: no difference, since all runs scored 1.00. Experiment reports: 0.98 with the skill vs 0.88 without, mostly because of figure readability, in half the time.
 
