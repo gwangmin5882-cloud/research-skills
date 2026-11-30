@@ -8,7 +8,7 @@
     {
       "name": "research-skills",
       "source": "./",
-      "description": "fake-paper-detector + auto-result-report + remember-rules + ai-work-review + paper-polish + paper-figure-check"
+      "description": "fake-paper-detector + auto-result-report + remember-rules + ai-work-review + paper-polish"
     }
   ]
 }

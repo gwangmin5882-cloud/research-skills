@@ -34,6 +34,8 @@ UNITS = [
     "FLOPs", "GFLOPs", "MB", "GB", "KB", "TB", "fps", "ms/step",
 ]
 UNIT_ALIASES = {  # wrong or variant spelling -> preferred
+    "℃": "°C", "℉": "°F", "㎛": "μm", "㎜": "mm", "㎝": "cm", "㎞": "km", "㎏": "kg", "㎎": "mg", "㎐": "Hz", "㎑": "kHz", "㎒": "MHz", "㎓": "GHz",
+    "㎖": "mL", "㎗": "dL", "㎡": "m²", "㎠": "cm²", "㎢": "km²", "㎤": "cm³", "㎥": "m³", "퍼센트": "%", "퍼센트포인트": "%", "분": "min", "초": "s", "시간": "h",
     "um": "μm", "µm": "μm", "uA": "μA", "µA": "μA", "ug": "μg", "µg": "μg", "uL": "μL", "µL": "μL", "us": "μs", "µs": "μs",
     "uM": "μM", "µM": "μM", "deg": "°", "degC": "°C", "degrees": "°", "degree": "°", "Nm": "N·m", "ohm": "Ω", "Ohm": "Ω",
     "hz": "Hz", "HZ": "Hz", "khz": "kHz", "KHz": "kHz", "Khz": "kHz", "mhz": "MHz", "ghz": "GHz", "mpa": "MPa", "gpa": "GPa", "kpa": "kPa",
@@ -51,6 +53,8 @@ UNIT_ALT = "|".join(re.escape(u) for u in (_UNIT_SYMBOLS + _ALIAS_KEYS))
 QTY = re.compile(r"(?<![\w.])(?P<num>%s)(?P<sci>%s)(?:[\s-]?(?P<unit>%s)(?![A-Za-z]))?" % (NUM, SCI, UNIT_ALT))
 CITE = re.compile(r"\[(\d+(?:\s*[,–—\-–]\s*\d+)*)\]")
 REF = re.compile(r"\b(Fig(?:ure)?s?\.?|Table|Tab\.|Eq(?:uation)?s?\.?|Section|Sec\.|Appendix|Supplementary (?:Fig(?:ure)?|Table))\s*\(?([A-Z]?\d+(?:\.\d+)?[a-z]?(?:[–\-–]\d+[a-z]?)?)\)?", re.I)
+REF_KO = re.compile(r"(그림|표|식|수식|절|부록)\s*\(?([A-Z]?\d+(?:\.\d+)?[a-z]?(?:[\u2013\-–]\d+[a-z]?)?)\)?")
+KO_KIND = {"그림": "figure", "표": "table", "식": "equation", "수식": "equation", "절": "section", "부록": "appendix"}
 
 
 def norm_num(s):
@@ -88,6 +92,8 @@ def citations(text):
 
 def references(text):
     res = []
+    for m in REF_KO.finditer(text):
+        res.append(f"{KO_KIND[m.group(1)]} {m.group(2).lower().replace('–', '-')}")
     for m in REF.finditer(text):
         kind = m.group(1).lower().rstrip(".")
         kind = {"fig": "figure", "figs": "figure", "figures": "figure", "tab": "table", "eq": "equation", "eqs": "equation",
@@ -157,6 +163,7 @@ def main():
     ap.add_argument("--lint", metavar="FILE", help="only lint this file for number/unit formatting")
     ap.add_argument("--json", help="write the full report as JSON")
     ap.add_argument("--strict", action="store_true", help="also fail when only the unit spelling/spacing changed")
+    ap.add_argument("--lenient", action="store_true", help="ignore unitless whole numbers up to 10 (English 'one GPU' versus Korean 'GPU 1대'); use it when translating between languages")
     args = ap.parse_args()
 
     if args.lint:
@@ -173,6 +180,10 @@ def main():
     qa, qb = quantities(a), quantities(b)
     key = lambda q: (q[0], q[1])  # noqa: E731
     only_a, only_b = diff_counter([key(q) for q in qa], [key(q) for q in qb])
+    if args.lenient:
+        small = lambda k: (not k[1]) and re.fullmatch(r"\d{1,2}", k[0]) and int(k[0]) <= 10  # noqa: E731
+        only_a = [k for k in only_a if not small(k)]
+        only_b = [k for k in only_b if not small(k)]
     cit_a, cit_b = diff_counter(citations(a), citations(b))
     ref_a, ref_b = diff_counter(references(a), references(b))
 

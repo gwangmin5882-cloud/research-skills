@@ -1,13 +1,13 @@
 ---
 name: paper-polish
-description: 논문 영어 문장을 다듬거나 한국어 초안을 영어로 옮길 때 반드시 이 스킬을 쓴다. "영어 다듬어줘", "교정", "abstract 고쳐줘", "논문 투로", "Nature 스타일", "영어로 번역", "원문과 나란히", "polish my English", "proofread this paragraph"에 해당한다. Polishes academic English (or translates a Korean draft) without changing any number, unit, citation or claim, then proves it with a script that compares the numbers, units, citations and figure references of the original and the revised text, lints unit and number formatting, and checks the lab glossary. Lab conventions come from a one-time lab profile.
+description: 논문을 번역하거나 논문 영어를 다듬을 때 반드시 이 스킬을 쓴다. "논문 번역", "영어 논문 한국어로", "한국어 초안 영어로", "영어 다듬어줘", "교정", "abstract 고쳐줘", "원문과 나란히", "translate this paper", "polish my English"에 해당한다. Translates a paper passage (English to Korean for reading, or a Korean draft to English) or polishes academic English without changing any number, unit, citation or claim, shows original and translation side by side on request, then proves nothing changed with a script that compares the numbers, units, citations and figure/table references of both texts (it works across Korean and English), lints unit formatting and checks the lab glossary. Lab conventions come from a one-time lab profile.
 license: MIT
 compatibility: Python 3.8+ for the check scripts (standard library only). Works in Claude Code, Codex, Gemini CLI, Cursor, and chat apps (without scripts, use the manual checklist in step 4).
 ---
 
-# 논문 영어 다듬기 (paper-polish)
+# 논문 번역·다듬기 (paper-polish)
 
-연구자가 쓴 영어 초안(또는 한국어 초안)을 논문 문장으로 다듬는다. 문장은 매끄럽게 바꾸되, **숫자, 단위, 인용, 그림·표 번호, 주장의 세기는 한 글자도 바꾸지 않는다**. AI가 다듬다가 5 mm를 5 cm로, 91.3%를 93.1%로 바꾸는 일이 실제로 생기기 때문에, 마지막에 스크립트로 원문과 수정문을 대조한다.
+논문 문단을 **번역**하거나(영어 논문을 한국어로 읽기, 한국어 초안을 영어로) 영어 초안을 **다듬는다**. 문장은 매끄럽게 바꾸되, **숫자, 단위, 인용, 그림·표 번호, 주장의 세기는 한 글자도 바꾸지 않는다**. AI가 번역하거나 다듬다가 5 mm를 5 cm로, 91.3%를 93.1%로 바꾸는 일이 실제로 생기기 때문에, 마지막에 스크립트로 원문과 결과를 대조한다. 대조는 영어와 한국어 사이에서도 된다.
 
 스크립트는 이 SKILL.md가 있는 폴더의 `scripts/`에 있다. 아래 명령의 `${CLAUDE_SKILL_DIR}`는 이 스킬의 폴더다(Claude Code가 채운다). 다른 도구에서는 이 폴더의 실제 경로로 바꿔 쓴다. Python 3.8 이상(`python3`, `python`, `py -3` 중 되는 것)만 있으면 된다. 모두 내 컴퓨터에서만 돌고 글이 밖으로 나가지 않는다.
 
@@ -19,9 +19,10 @@ compatibility: Python 3.8+ for the check scripts (standard library only). Works 
 
 ## 2. 무엇을 하는 일인지 구분한다
 
+- **영어 논문 → 한국어 (읽기용 번역)**: 가져온 논문 문단을 한국어로 옮긴다. 용어는 용어집(한국어 열)을 따르고, 처음 나오는 약어는 "한국어(English, 약어)"로 적는다. 원문이 말하지 않은 해석을 덧붙이지 않는다.
+- **한국어 초안 → 영어 (번역 + 논문화)**: 문장 단위로 의미를 옮긴다. 생략된 주어를 살리고, 긴 문장은 나눈다.
 - **영어 → 영어 (교정)**: 문법, 어순, 명료성, 논문 투. 의미는 그대로.
-- **한국어 → 영어 (번역 + 논문화)**: 문장 단위로 의미를 옮긴다. 생략된 주어를 살리고, 긴 문장은 나눈다. 용어집을 따른다.
-- **나란히 보기**: 사용자가 "원문과 나란히", "비교해서 보여줘"라고 하면 문장마다 `원문 | 수정문 | 바꾼 이유(짧게)` 표로 준다.
+- **나란히 보기**: 사용자가 "원문과 나란히", "비교해서 보여줘"라고 하거나 읽기용 번역일 때는 문장마다 `원문 | 번역(수정문) | 바꾼 이유(짧게)` 표로 준다. 번역을 읽으면서 원문과 맞춰 볼 수 있게 하는 것이 목적이다.
 - **초록**: 배경, 공백, 한 일, 핵심 수치 결과, 의미 순으로 정리한다.
 
 작성 규칙은 `${CLAUDE_SKILL_DIR}/references/style-guide.md`에 있다. 문장을 고치기 전에 한 번 읽는다. 핵심은 다음과 같다.
@@ -34,7 +35,7 @@ compatibility: Python 3.8+ for the check scripts (standard library only). Works 
 
 ## 3. 고쳐 쓴다
 
-원문을 `original.txt`, 수정문을 `revised.txt`로 저장한다(작업 폴더, 예: `polish/`). 문단이 길면 문단별로 한다. 다음은 **바꾸지 않는다**.
+원문을 `original.txt`, 번역문 또는 수정문을 `revised.txt`로 저장한다(작업 폴더, 예: `polish/`). 문단이 길면 문단별로 한다. 다음은 **바꾸지 않는다**.
 
 - 숫자, 단위, 기호, 수식과 번호
 - 인용 번호와 저자-연도 인용
@@ -47,13 +48,14 @@ compatibility: Python 3.8+ for the check scripts (standard library only). Works 
 ## 4. 반드시 대조한다 (생략하지 않는다)
 
 ```bash
-python "${CLAUDE_SKILL_DIR}/scripts/check_numbers.py" polish/original.txt polish/revised.txt
+python "${CLAUDE_SKILL_DIR}/scripts/check_numbers.py" polish/original.txt polish/revised.txt            # 같은 언어 교정
+python "${CLAUDE_SKILL_DIR}/scripts/check_numbers.py" polish/original.txt polish/revised.txt --lenient  # 번역(영어와 한국어 사이)
 python "${CLAUDE_SKILL_DIR}/scripts/check_terms.py" polish/revised.txt --glossary lab-profile.md   # 용어집이 있을 때
 ```
 
-- `check_numbers.py`는 숫자(단위 포함), 인용 번호, 그림·표·식 번호가 원문과 수정문에서 같은지 비교하고, 단위·숫자 표기(공백, μ, °, n = 5, 범위 하이픈 등)를 점검한다. **`DIFF` 줄은 하나도 남기지 않는다**: 원문 값으로 되돌리거나, 의도한 변경이면(예: "2.4%"를 "2.4 percentage points"로) 사용자에게 이유를 말한다. `LINT` 줄은 고친다.
+- `check_numbers.py`는 숫자(단위 포함), 인용 번호, 그림·표·식 번호(Fig. 4 = 그림 4, ℃ = °C, ㎛ = μm, %p = percentage points까지 같게 봄)가 원문과 번역·수정문에서 같은지 비교하고, 단위·숫자 표기(공백, μ, °, n = 5, 범위 하이픈 등)를 점검한다. **`DIFF` 줄은 하나도 남기지 않는다**: 원문 값으로 되돌리거나, 의도한 변경이면(예: "2.4%"를 "2.4 percentage points"로) 사용자에게 이유를 말한다. `LINT` 줄은 고친다.
 - `check_terms.py`는 용어집에서 피하라고 한 표현이 남았는지 본다.
-- 두 스크립트를 돌릴 수 없는 곳(채팅 앱 등)에서는 같은 일을 눈으로 한다: 원문의 숫자·단위를 하나씩 목록으로 뽑아 수정문과 짝을 맞추고, 못 찾은 것을 사용자에게 보고한다. 그렇게 했다고 분명히 말한다.
+- `--lenient`는 "one GPU"와 "GPU 1대"처럼 10 이하의 단위 없는 정수 차이를 무시한다(번역에서만 쓴다). 두 스크립트를 돌릴 수 없는 곳(채팅 앱 등)에서는 같은 일을 눈으로 한다: 원문의 숫자·단위를 하나씩 목록으로 뽑아 수정문과 짝을 맞추고, 못 찾은 것을 사용자에게 보고한다. 그렇게 했다고 분명히 말한다.
 
 고친 뒤 스크립트를 다시 돌려 `OK`가 나올 때까지 반복한다.
 
