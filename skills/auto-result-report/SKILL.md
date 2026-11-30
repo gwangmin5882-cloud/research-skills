@@ -1,0 +1,98 @@
+---
+name: auto-result-report
+description: 실험 결과 CSV/TSV/엑셀(여러 seed, 조건, 지표, 학습 로그)을 통계 요약과 보고서로 정리하고, 보고서의 숫자와 문장을 검수할 때 반드시 이 스킬을 쓴다. "실험 결과 정리", "seed별 평균", "baseline 비교", "학습 곡선", "결과 보고서", "숫자 검수", "문장 검수", "summarize my results.csv"에 해당한다. Turns raw experiment results into computed statistics (mean, SD, 95% CI, Welch t-test with Holm correction) and a report whose every number comes from the computed summary and is checked sentence by sentence before delivery. Figures and tables for the report are made and checked by the figure-table-prep skill.
+license: MIT
+compatibility: Python 3.8+ (standard library); openpyxl only for .xlsx input.
+---
+
+# 결과 정리·검수 (auto-result-report)
+
+Researchers lose hours turning result logs into numbers and a write-up, and that hand work is where errors creep in: a mistyped mean, a crashed run silently averaged in, a sentence that says "all methods" when one does not fit. This skill does the mechanical part with scripts, so every number is computed rather than typed. You handle the parts that need judgment: which comparison matters, and what can honestly be claimed. The figures and tables of the report come from the `figure-table-prep` skill.
+
+Scripts live in the `scripts/` folder next to this SKILL.md. In the commands below, `${CLAUDE_SKILL_DIR}` stands for this skill's folder (Claude Code fills it in). In any other agent (Codex, Gemini CLI, Cursor, ...) replace it with the real path of the folder that holds this SKILL.md. Use whichever Python is installed (`python3`, `python`, or `py -3`). Everything runs locally, and no data leaves the machine.
+
+If you cannot run scripts at all (a chat app without code execution), do not invent statistics. Ask the user to run the script and paste the printed output, or compute the numbers only if you have a code tool, and say which it was.
+
+## Step 1: Look at the data first
+
+```bash
+python "${CLAUDE_SKILL_DIR}/scripts/summarize.py" results.csv --out experiment_report/profile
+```
+
+Without `--group` or `--metrics` this only profiles the table: columns, types, missing values, examples. It computes no statistics. CSV encodings common in Korean Excel exports (UTF-8 with BOM, CP949) are handled. Use `--sheet` to pick an Excel sheet.
+
+From the profile, work out:
+- **Condition columns**: what was varied, e.g. `method`, `model`, `dataset`.
+- **Repeat columns**: what was repeated, e.g. `seed`, `fold`, `run`. These are not metrics. The script skips columns with ID-like names automatically and says so.
+- **Metrics**: what was measured, and for each, whether higher or lower is better.
+- **The baseline**, if there is one.
+
+Ask the user only what you cannot infer, for example which metric is primary, or which group is the baseline when none is named "baseline". One short question beats a wrong report.
+
+## Step 2: Compute the statistics
+
+```bash
+python "${CLAUDE_SKILL_DIR}/scripts/summarize.py" results.csv --group method --compare baseline --out experiment_report/all
+```
+
+- `--group` takes one or more comma-separated condition columns. Every combination becomes a group.
+- `--compare REF` runs Welch's t-test of each group against REF, with a 95% CI of the difference and Cohen's d. `--pair "A:B"` (repeatable) adds other comparisons, e.g. between two proposed variants. All comparisons of one metric in one run are Holm-corrected together.
+- `--filter dataset=A` restricts rows. Run once per dataset when results should not be pooled across datasets.
+- `--exclude-rows 15` drops specific runs by their spreadsheet row number (header = row 1), for a with/without-outlier comparison.
+- `--metrics a,b` picks metrics explicitly.
+- **Learning curves:** to compare the end of training, filter to the last epoch (`--filter epoch=20 --metrics val_loss`). If the user cares about the best epoch instead, say which one you used.
+- **Use a separate `--out` folder for every run** (`experiment_report/A`, `experiment_report/B`, `experiment_report/A_no_outlier`). The same folder would overwrite the previous `summary.json`.
+
+Each run writes `summary.json` (every number, at full precision) and `summary.md` (the same as tables, one consistent rounding per metric). **The `summary.json` files are the only source for numbers in the report.** Copying beats recomputing: mental arithmetic and re-rounding are exactly how errors enter a hand-written report. Use the rounding shown in `summary.md`. If you need a number the script did not produce, compute it with code and say how.
+
+Read the `notes` in the output and take each one seriously:
+- *Missing values* were excluded. The note gives the row numbers; say how many, and where.
+- *n < 3* means the CI and test are unreliable. Say so instead of reporting a p-value as if it meant something.
+- *Possible outlier (Grubbs test)* is often a crashed or mis-logged run. Do not delete it silently. Report it, look at that row, and if excluding it is justified, re-run with `--exclude-rows` and show results both with and without it.
+- *Very large Cohen's d* usually means a tiny SD. Lead with the raw difference and its CI.
+- Tests from separate runs (e.g. per dataset) are not corrected together. If you make many tests overall, say so, or Holm-correct them all with `tableio.holm`.
+
+## Step 3: Figures and tables
+
+The report's figures and tables are made and checked by the **`figure-table-prep`** skill: it draws the plots (error bars, lab fonts, column width), builds paper-style tables from the `summary.json` files, and checks both by calculation (overlapping or clipped text, small text, every table value traced to the summary). Use it for any figure or table you put in the report, and for anything that goes into a paper. If that skill is not installed, say so and write the report with the tables of `summary.md` and no figures; do not draw figures you cannot check.
+
+## Step 4: Write the report
+
+Write `experiment_report/report.md` following `references/report-template.md`. Write in the user's language. Principles:
+
+- **Every number comes from a `summary.json`**, with the same rounding as its `summary.md`. When there are several runs, make clear which subset each number is from (e.g. dataset A, without row 15).
+- **Separate what the data shows from what it might mean.** "Method B's mean accuracy was 0.0287 higher (95% CI 0.0152–0.0421)" is a result. "B's augmentation probably helps generalization" is an interpretation; label it as such.
+- **Significance claims need the corrected p-value and an effect size.** With several comparisons, use `p_holm`. With n of 3 to 5 seeds, prefer CIs and effect sizes over p-values, and say that n is small.
+- **Report what didn't work and what's odd** (outliers, missing runs, a condition that got worse). That is where the user learns something.
+- Keep it short. A results section, not a paper.
+
+## Paper-ready output (when the user says the result goes into a paper)
+
+If the user wants something to paste into a paper or thesis ("논문에 넣을", "paper figure", "Results 문장"), deliver exactly these three things on top of the normal files, and keep each short:
+
+1. **The test and why, in one line.** Take it from `test_rationale` in `summary.json` (also in `summary.md` under "Why this test"). Say it in the user's language and in one sentence, for example: which test, why that one fits these data, and what its limit is. Do not name a test the script did not run.
+2. **One figure.** Pick the single figure that answers the main question and make it with the `figure-table-prep` skill (`plot.py --paper`: journal single-column width, 300 dpi, small text, no title; `--paper double` for a two-column-wide figure) and let that skill check it. Put the explanation in the caption, not in the figure: what the error bars are, n per group.
+3. **Two result sentences in paper style.** Past tense, the difference with its 95% CI and the corrected p or effect size, no "significantly" without a corrected p. Every number copied from `summary.json` with the rounding of `summary.md`. Then run Step 5 on these two sentences before handing them over.
+
+Do not write the discussion or claim a mechanism; say what the data show, and leave the interpretation to the user.
+
+## Step 5: Check every number and claim in the report, then fix it
+
+Do this after writing `report.md` and before telling the user it is done. It costs extra time and tokens (about 1.7 times the time in our test), so it is on by default but optional: if the user says they only want a quick draft or do not want the check, skip it and say in the hand-over that the sentences were not verified. A table copied from `summary.md` is usually right. The sentences you wrote around it are where errors enter: a value taken from another group or dataset, a rounding that differs from the table, "all methods are 3-4 points lower" when one of them is 6 points lower. A script cannot judge these, so you read and check them yourself.
+
+Go through `report.md` sentence by sentence. For every sentence that contains a number, or a word that stands for numbers ("all", "every", "both", "always", "mostly", "higher", "lower", "no difference", "about N times", a range such as "3-4 points", an ordering such as "A > B > C"), find where it comes from in a `summary.json` and check:
+
+1. **Same subject.** The value belongs to the group, dataset, metric and subset (for example "without row 15") that the sentence names. Taking the right number from the wrong group is the most common error.
+2. **Same rounding and unit.** It matches `summary.md`. Absolute difference (0.03) versus percentage points versus relative percent is stated correctly.
+3. **Generalizations hold in every case.** For "all", "both", "every" or a range, write out the value for each case it covers and confirm all of them fit. If one does not, name it or narrow the claim.
+4. **Direction and order are right,** and a difference whose 95% CI includes 0 is not described as an improvement.
+5. **Significance wording matches** the corrected p-value, CI and n you report.
+6. **Text, table and figure caption agree** with each other.
+
+Write the result to `experiment_report/number_check.md`: one line per checked sentence with the source (file and key) and `ok` or `fixed`. Correct every wrong sentence in `report.md` and re-check the lines you changed. If a number has no source, compute it with code and say how, or remove it. Do not report a claim as checked unless you opened the source value.
+
+In the hand-over, say how many sentences you checked and how many you fixed.
+
+## Step 6: Hand over
+
+In chat, give the 2–4 key findings in plain sentences and the paths to `report.md`, `summary.md` and the figures and tables. Mention any judgment calls (outliers, which dataset was pooled) so the user can disagree.

@@ -3,12 +3,12 @@
   "owner": {
     "name": "gwangmin5882-cloud"
   },
-  "description": "Claude skills for research work: citation verification and experiment result reports",
+  "description": "Skills for research work: citation verification, result reports, saved rules, AI result review, academic English and figure checks",
   "plugins": [
     {
       "name": "research-skills",
       "source": "./",
-      "description": "citation-check (verify references exist and support claims) + experiment-report (tables, statistics, self-checked figures, honest write-up)"
+      "description": "fake-paper-detector + auto-result-report + figure-table-prep + remember-rules + ai-work-review + paper-polish"
     }
   ]
 }

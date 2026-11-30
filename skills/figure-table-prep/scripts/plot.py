@@ -81,6 +81,52 @@ def numeric_values(rows, col):
     return [T.parse_number(r[col]) for r in rows]
 
 
+def layout_check(fig):
+    """Look for problems a model that cannot see images would otherwise miss: overlapping tick labels
+    and text that sits outside the figure. Returns a list of plain-language findings."""
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    issues = []
+    fw, fh = fig.bbox.width, fig.bbox.height
+    unseen = set()   # tick labels matplotlib keeps for ticks outside the visible range; they are never drawn
+    for ax in fig.axes:
+        for axis in (ax.xaxis, ax.yaxis):
+            lo, hi = sorted(axis.get_view_interval())
+            for tk in axis.get_major_ticks():
+                if not (lo - 1e-9 <= tk.get_loc() <= hi + 1e-9):
+                    unseen.update((id(tk.label1), id(tk.label2)))
+    for ax in fig.axes:
+        for axis, name in ((ax.xaxis, "x"), (ax.yaxis, "y")):
+            boxes = [(t.get_text(), t.get_window_extent(rend)) for t in axis.get_ticklabels()
+                     if t.get_visible() and t.get_text() and id(t) not in unseen]
+            hit = None
+            for i in range(len(boxes)):
+                for j in range(i + 1, len(boxes)):
+                    a, b = boxes[i][1], boxes[j][1]
+                    w = min(a.x1, b.x1) - max(a.x0, b.x0)
+                    h = min(a.y1, b.y1) - max(a.y0, b.y0)
+                    if w > 1 and h > 1:
+                        hit = (boxes[i][0], boxes[j][0])
+                        break
+                if hit:
+                    break
+            if hit:
+                issues.append(f"{name}축 눈금 글자가 서로 겹칩니다 ('{hit[0]}' 와 '{hit[1]}'): --rotate 30, 더 짧은 이름, 또는 --width를 쓰세요 / "
+                              f"{name}-axis tick labels overlap ('{hit[0]}' and '{hit[1]}'): use --rotate 30, shorter names or --width")
+    for t in fig.findobj(match=lambda o: hasattr(o, "get_text") and hasattr(o, "get_window_extent")):
+        try:
+            txt = t.get_text()
+            if not txt or not t.get_visible() or id(t) in unseen:
+                continue
+            b = t.get_window_extent(rend)
+        except Exception:
+            continue
+        if b.x1 > fw + 2 or b.y1 > fh + 2 or b.x0 < -2 or b.y0 < -2:
+            issues.append(f"글자가 그림 밖으로 나갑니다: '{txt[:30]}' / text runs outside the figure: '{txt[:30]}'")
+            break
+    return issues
+
+
 def main():
     for s in (sys.stdout, sys.stderr):
         try:
@@ -107,6 +153,7 @@ def main():
     ap.add_argument("--no-points", action="store_true", help="hide individual data points")
     ap.add_argument("--ylim", help="lo,hi")
     ap.add_argument("--logy", action="store_true")
+    ap.add_argument("--paper", nargs="?", const="single", choices=["single", "double"], help="journal-ready figure: single (3.4 in) or double (7 in) column width, 300 dpi, small text, no title")
     ap.add_argument("--width", type=float)
     ap.add_argument("--height", type=float, default=4.2)
     ap.add_argument("--dpi", type=int, default=150)
@@ -134,6 +181,14 @@ def main():
 
     n_panels = len(metrics)
     n_cats = max(1, len(xs))
+    if args.paper:
+        from matplotlib import rcParams as _rc
+        _rc.update({"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7, "axes.titlesize": 8})
+        args.width = (3.4 if args.paper == "single" else 7.0) / n_panels
+        if args.height == 4.2:
+            args.height = 2.6
+        args.dpi = max(args.dpi, 300)
+        args.title = ""
     width = args.width or min(14.0, max(5.0, 3.0 + 0.55 * n_cats * max(1, len(hues)) ** 0.6)) * (1 if n_panels == 1 else 0.8)
     fig, axes = plt.subplots(1, n_panels, figsize=(width * n_panels, args.height), squeeze=False)
     axes = axes[0]
@@ -256,13 +311,19 @@ def main():
     if args.title:
         fig.suptitle(args.title)
     fig.tight_layout(rect=(0, 0.03, 1, 1))
+    checks = layout_check(fig)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     fig.savefig(args.out, dpi=args.dpi, bbox_inches="tight")
     plt.close(fig)
     meta["caption_hint"] = "; ".join(cap)
     meta["hints"] = hints
+    meta["layout_checks"] = checks
     for h in hints:
         print(f"HINT: {h}")
+    for c in checks:
+        print(f"CHECK: {c}")
+    if not checks:
+        print("CHECK: no overlapping tick labels or clipped text found (this does not replace looking at the figure)")
     with open(os.path.splitext(args.out)[0] + ".json", "w", encoding="utf-8") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=2)
     print(f"Saved {args.out} ({args.kind}; {meta['caption_hint'] or 'no error bars'}; font: {font or 'default'})")

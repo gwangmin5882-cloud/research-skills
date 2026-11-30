@@ -185,10 +185,10 @@ def aggregate():
         fh.write("\n".join(L) + "\n")
     print("\n".join(L))
 
-    # figures, drawn with the experiment-report skill's own plot.py. With n = 3 per group a 95% CI
+    # figures, drawn with the figure-table-prep skill's own plot.py. With n = 3 per group a 95% CI
     # is very wide (and runs past the 0-1 score range), so show every run plus the mean instead.
     import subprocess
-    plot = os.path.join(os.path.dirname(HERE), "skills", "experiment-report", "scripts", "plot.py")
+    plot = os.path.join(os.path.dirname(HERE), "skills", "figure-table-prep", "scripts", "plot.py")
     if any(r.get("score") is not None for r in rows):
         subprocess.run([sys.executable, plot, flat, "--kind", "point", "--x", "task", "--y", "score,duration_s",
                         "--hue", "condition", "--hue-order", "baseline,skill", "--order", "citation,experiment",

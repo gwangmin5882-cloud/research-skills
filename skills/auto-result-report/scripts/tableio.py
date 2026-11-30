@@ -1,5 +1,5 @@
 """
-tableio.py - shared helpers for experiment-report scripts.
+tableio.py - shared helpers for auto-result-report scripts.
 
 Reads CSV/TSV/XLSX, detects numeric columns, computes descriptive statistics,
 Welch's t-test and Holm correction. Standard library only (openpyxl for .xlsx).
