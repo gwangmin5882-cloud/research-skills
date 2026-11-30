@@ -36,9 +36,10 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 MAILTO = os.environ.get("CROSSREF_MAILTO", "").strip()
 OPENALEX_KEY = os.environ.get("OPENALEX_API_KEY", "").strip()
+S2_KEY = os.environ.get("S2_API_KEY", "").strip()   # optional Semantic Scholar key
 UA = f"research-skills-citation-check/{VERSION}" + (f" (mailto:{MAILTO})" if MAILTO else "")
 
 # ---------------------------------------------------------------- labels
@@ -56,6 +57,29 @@ STATUS = {
 SEVERITY = ["ID_MISMATCH", "NOT_FOUND", "PLACEHOLDER", "SIMILAR_ONLY",
             "METADATA_MISMATCH", "UNVERIFIABLE", "ERROR", "VERIFIED"]
 
+# The five kinds of bad citation (Ansari 2026 taxonomy) that a database check can see.
+# "semantic" (the paper is real but does not support the sentence) is judged in stage 2, not here.
+FAILURE_TYPES = {
+    "fabricated": ("날조 의심", "Likely fabricated"),
+    "altered": ("속성 변조", "Altered details"),
+    "swapped_id": ("식별자 바꿔치기", "Swapped identifier"),
+    "placeholder": ("자리표시자", "Placeholder"),
+}
+
+
+def failure_type(v):
+    st = v["status"]
+    if st == "PLACEHOLDER":
+        return "placeholder"
+    if st == "ID_MISMATCH":
+        return "swapped_id" if v.get("title_exists") else "fabricated"
+    if st in ("NOT_FOUND", "SIMILAR_ONLY"):
+        return "fabricated"
+    if st == "METADATA_MISMATCH":
+        return "altered"
+    return None
+
+
 MSG = {
     "ko": {
         "doi_ok": "DOI가 실제 논문으로 연결되고 제목이 일치합니다",
@@ -70,7 +94,7 @@ MSG = {
         "title_similar": "제목이 비슷한 다른 논문만 있습니다 (유사도 {s:.2f}): \"{t}\"",
         "title_close_meta": "제목이 조금 다르지만 저자·연도가 맞는 논문이 있습니다 (유사도 {s:.2f})",
         "not_found": "{src}에서 일치하는 논문을 찾지 못했습니다",
-        "skipped": "{src}는 요청 제한(429)으로 검색하지 못했습니다. OPENALEX_API_KEY를 설정하면 함께 검색합니다",
+        "skipped": "{src}는 요청 제한(429) 등으로 검색하지 못했습니다 (OpenAlex는 OPENALEX_API_KEY, Semantic Scholar는 S2_API_KEY를 설정하면 함께 검색합니다)",
         "non_latin": "비영문 제목이라 해외 DB에 없을 수 있습니다 (국내 DB에서 직접 확인 필요)",
         "no_title": "제목·DOI를 읽어내지 못해 검색하지 못했습니다",
         "year": "연도 불일치: 참고문헌 {r} / 실제 {c}",
@@ -80,6 +104,8 @@ MSG = {
         "year_absent": "실제 연도({c})가 참고문헌에 없습니다",
         "placeholder": "템플릿·자리표시 문구가 남아 있습니다",
         "network": "네트워크 오류로 확인하지 못했습니다: {e}",
+        "id_wrong_paper_exists": "제목과 같은 논문은 실제로 있습니다 (올바른 식별자: {d}). 식별자만 다른 논문을 가리킵니다",
+        "id_title_missing": "제목과 같은 논문도 어느 DB에서도 찾지 못했습니다. 없는 논문에 다른 논문의 번호를 붙였을 가능성이 높습니다",
     },
     "en": {
         "doi_ok": "DOI resolves to a real paper with a matching title",
@@ -94,7 +120,7 @@ MSG = {
         "title_similar": "Only a different paper with a similar title exists (similarity {s:.2f}): \"{t}\"",
         "title_close_meta": "Title differs slightly but authors/year match (similarity {s:.2f})",
         "not_found": "No matching paper in {src}",
-        "skipped": "{src} could not be searched (rate-limited, HTTP 429). Set OPENALEX_API_KEY to include it",
+        "skipped": "{src} could not be searched (rate-limited, HTTP 429 or unreachable). Set OPENALEX_API_KEY / S2_API_KEY to include OpenAlex / Semantic Scholar",
         "non_latin": "Non-Latin title; it may simply not be indexed in these databases (check a local database)",
         "no_title": "Could not extract a title or DOI to search for",
         "year": "Year mismatch: reference {r} / actual {c}",
@@ -104,6 +130,8 @@ MSG = {
         "year_absent": "Actual year ({c}) does not appear in the reference",
         "placeholder": "Template / placeholder text left in the reference",
         "network": "Could not check due to a network error: {e}",
+        "id_wrong_paper_exists": "A paper with this title does exist (correct identifier: {d}); only the identifier points elsewhere",
+        "id_title_missing": "No database has a paper with this title either; a real identifier was probably attached to an invented paper",
     },
 }
 
@@ -129,7 +157,7 @@ DEBUG = bool(os.environ.get("CITECHECK_DEBUG"))
 _rate_limited = set()   # hosts that answered 429; skipped for the rest of the run
 
 
-def http_get(url, accept="application/json", retries=2, timeout=15):
+def http_get(url, accept="application/json", retries=2, timeout=15, headers=None):
     """Return (status, text). 404 -> (404, ''). Raises NetworkError if unreachable."""
     host = urllib.parse.urlparse(url).netloc
     last_err = None
@@ -137,7 +165,7 @@ def http_get(url, accept="application/json", retries=2, timeout=15):
         _throttle(host)
         t0 = time.time()
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
+            req = urllib.request.Request(url, headers=dict({"User-Agent": UA, "Accept": accept}, **(headers or {})))
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 body = r.read().decode("utf-8", errors="replace")
                 if DEBUG:
@@ -149,7 +177,7 @@ def http_get(url, accept="application/json", retries=2, timeout=15):
             if e.code in (404, 410):
                 return 404, ""
             if e.code == 429:
-                _rate_limited.add(host + ("/search" if "search=" in url else ""))
+                _rate_limited.add(host + ("/search" if "search" in url else ""))
                 return 429, ""
             if e.code in (500, 502, 503, 504) and attempt < retries - 1:
                 time.sleep(2.0)
@@ -606,6 +634,85 @@ def arxiv_lookup(arxiv_id):
                  f"https://arxiv.org/abs/{arxiv_id}", summary or None)
 
 
+def _arxiv_entries(text):
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        return []
+    out = []
+    for entry in root.findall("a:entry", ns):
+        title = re.sub(r"\s+", " ", (entry.findtext("a:title", default="", namespaces=ns))).strip()
+        if not title or title.lower() == "error":
+            continue
+        authors = [a.findtext("a:name", default="", namespaces=ns) for a in entry.findall("a:author", ns)]
+        pub = entry.findtext("a:published", default="", namespaces=ns)
+        year = int(pub[:4]) if pub[:4].isdigit() else None
+        summary = re.sub(r"\s+", " ", entry.findtext("a:summary", default="", namespaces=ns)).strip()
+        url = entry.findtext("a:id", default="", namespaces=ns)
+        m = re.search(r"abs/(.+?)(?:v\d+)?$", url)
+        aid = m.group(1) if m else None
+        out.append(_cand("arXiv", title, authors, year, f"10.48550/arXiv.{aid}" if aid else None, "arXiv", url, summary or None))
+    return out
+
+
+def arxiv_title_search(title, rows=3):
+    """arXiv papers by title. Covers ML/AI papers that have no DOI (conference papers posted only to arXiv)."""
+    if "export.arxiv.org/search" in _rate_limited:
+        return []
+    words = norm(title).split()
+    if len(words) < 3:
+        return []
+    phrase = urllib.parse.quote('ti:"' + " ".join(words[:14]) + '"')
+    status, text = http_get(f"https://export.arxiv.org/api/query?search_query={phrase}&max_results={rows}",
+                            accept="application/atom+xml")
+    return _arxiv_entries(text) if status == 200 and text else []
+
+
+def dblp_search(title, rows=5):
+    """DBLP: free index of computer-science conference and journal papers (NeurIPS, ICLR, ACL, ...)."""
+    if "dblp.org/search" in _rate_limited:
+        return []
+    q = urllib.parse.quote(" ".join(norm(title).split()[:14]))
+    data = get_json(f"https://dblp.org/search/publ/api?q={q}&format=json&h={rows}")
+    hits = (((data or {}).get("result") or {}).get("hits") or {}).get("hit") or []
+    out = []
+    for h in hits:
+        info = h.get("info") or {}
+        auth = (info.get("authors") or {}).get("author") or []
+        if isinstance(auth, dict):
+            auth = [auth]
+        names = [re.sub(r"\s+\d{4}$", "", a.get("text", "")) for a in auth]   # DBLP appends "0001" to disambiguate
+        year = int(info["year"]) if str(info.get("year", "")).isdigit() else None
+        out.append(_cand("DBLP", (info.get("title") or "").rstrip("."), names, year, info.get("doi"),
+                         info.get("venue") if isinstance(info.get("venue"), str) else None, info.get("ee") or info.get("url")))
+    return out
+
+
+def s2_search(title, rows=5):
+    """Semantic Scholar (200M+ papers). Works without a key but is rate-limited; S2_API_KEY lifts the limit."""
+    if "api.semanticscholar.org/search" in _rate_limited:
+        return []
+    q = urllib.parse.quote(" ".join(norm(title).split()[:20]))
+    url = ("https://api.semanticscholar.org/graph/v1/paper/search?query=" + q +
+           f"&limit={rows}&fields=title,authors,year,venue,externalIds,abstract")
+    status, text = http_get(url, headers={"x-api-key": S2_KEY} if S2_KEY else None)
+    if status != 200 or not text:
+        return []
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return []
+    out = []
+    for w in data.get("data") or []:
+        ext = w.get("externalIds") or {}
+        doi = ext.get("DOI") or (f"10.48550/arXiv.{ext['ArXiv']}" if ext.get("ArXiv") else None)
+        out.append(_cand("Semantic Scholar", w.get("title"), [a.get("name", "") for a in w.get("authors") or []],
+                         w.get("year"), doi, w.get("venue") or None,
+                         f"https://www.semanticscholar.org/paper/{w.get('paperId')}", w.get("abstract")))
+    return out
+
+
 # ---------------------------------------------------------------- comparison
 
 def meta_issues(ref, cand, msg):
@@ -673,8 +780,27 @@ def best_by_title(ref):
             cands += found
     except NetworkError:
         skipped.append("OpenAlex")
-    # Rank by title similarity; among near-identical titles prefer the one whose
-    # authors/year agree with the reference (many papers share short titles).
+    best, best_s = _rank(ref, cands)
+    # Not found yet: ask the sources that cover what Crossref/OpenAlex miss (conference papers, arXiv-only papers).
+    title_q = ref.get("title") or ref.get("raw") or ""
+    for name, fn in (("DBLP", dblp_search), ("arXiv", arxiv_title_search), ("Semantic Scholar", s2_search)):
+        if best is not None and best_s >= 0.9:
+            break
+        try:
+            cands += fn(title_q)
+            searched.append(name)
+            best, best_s = _rank(ref, cands)
+        except NetworkError:
+            skipped.append(name)
+    for host_key, name in (("dblp.org/search", "DBLP"), ("api.semanticscholar.org/search", "Semantic Scholar")):
+        if host_key in _rate_limited and name in searched:
+            searched.remove(name)
+            skipped.append(name)
+    return best, best_s, (searched, skipped)
+
+
+def _rank(ref, cands):
+    """Best candidate by title similarity; among near-identical titles prefer the one whose authors/year agree."""
     best, best_key, best_s = None, None, 0.0
     for c in cands:
         s = score_against(ref, c)
@@ -682,7 +808,26 @@ def best_by_title(ref):
         key = (s >= 0.9, -n_issues, s)
         if best_key is None or key > best_key:
             best, best_key, best_s = c, key, s
-    return best, best_s, (searched, skipped)
+    return best, best_s
+
+
+def _explain_id_mismatch(ref, out, msg, bad_ids):
+    """An identifier points to another paper: is the cited title a real paper (wrong number) or invented?"""
+    found = None
+    if ref.get("title") or ref.get("raw"):
+        try:
+            best, s, _ = best_by_title(ref)
+        except NetworkError:
+            best, s = None, 0.0
+        if best is not None and s >= 0.9 and (best.get("doi") or "").lower() not in bad_ids:
+            found = best
+    if found:
+        out["title_exists"] = True
+        out["correct_paper"] = {k: found.get(k) for k in ("source", "title", "authors", "year", "doi", "venue", "url")}
+        out["reasons"].append(msg["id_wrong_paper_exists"].format(d=found.get("doi") or found.get("url") or "?"))
+    else:
+        out["title_exists"] = False
+        out["reasons"].append(msg["id_title_missing"])
 
 
 def verify(ref, msg):
@@ -716,6 +861,7 @@ def verify(ref, msg):
                 out["status"] = "ID_MISMATCH"
                 out["reasons"].append(msg["arxiv_title_differs"].format(t=cand["title"]))
                 out["match"] = cand
+                _explain_id_mismatch(ref, out, msg, {f"10.48550/arxiv.{arxiv_id}".lower()})
                 return out
             issues = meta_issues(ref, cand, msg)
             out["match"] = cand
@@ -746,6 +892,7 @@ def verify(ref, msg):
             if s < 0.6:
                 out["status"] = "ID_MISMATCH"
                 out["reasons"].append(msg["doi_title_differs"].format(t=cand["title"]))
+                _explain_id_mismatch(ref, out, msg, {doi.lower()})
                 return out
             issues = meta_issues(ref, cand, msg)
             if ref.get("title") and s < 0.9:
@@ -842,29 +989,38 @@ def write_reports(results, out_dir, lang, src_name):
     os.makedirs(out_dir, exist_ok=True)
     li = 0 if lang == "ko" else 1
     counts = {k: 0 for k in STATUS}
+    type_counts = {k: 0 for k in FAILURE_TYPES}
     for r in results:
         counts[r["status"]] += 1
+        if r.get("failure_type"):
+            type_counts[r["failure_type"]] += 1
     now = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
 
     with open(os.path.join(out_dir, "citation_report.json"), "w", encoding="utf-8") as fh:
         json.dump({"tool": f"citation-check {VERSION}", "input": src_name, "checked_at": now,
-                   "counts": counts, "results": results}, fh, ensure_ascii=False, indent=2)
+                   "counts": counts, "failure_types": type_counts, "results": results}, fh, ensure_ascii=False, indent=2)
 
     L = []
     if lang == "ko":
         L.append("# 인용 검증 결과\n")
         L.append(f"- 입력: `{src_name}` · 검사 시각: {now} · 참고문헌 {len(results)}개")
-        L.append("- 조회한 곳: Crossref, OpenAlex, arXiv, DataCite, doi.org (무료 공개 API)\n")
+        L.append("- 조회한 곳: Crossref, OpenAlex, arXiv, DataCite, doi.org, DBLP, Semantic Scholar (무료 공개 API; 앞의 몇 곳에서 못 찾았을 때만 뒤쪽을 조회)\n")
         L.append("| 판정 | 개수 |\n|---|---|")
     else:
         L.append("# Citation check report\n")
         L.append(f"- Input: `{src_name}` · Checked: {now} · {len(results)} references")
-        L.append("- Sources: Crossref, OpenAlex, arXiv, DataCite, doi.org (free public APIs)\n")
+        L.append("- Sources: Crossref, OpenAlex, arXiv, DataCite, doi.org, DBLP, Semantic Scholar (free public APIs; the last ones are asked only when the first ones find nothing)\n")
         L.append("| Status | Count |\n|---|---|")
     for k in SEVERITY:
         if counts[k]:
             L.append(f"| {STATUS[k][li]} (`{k}`) | {counts[k]} |")
     L.append("")
+    if any(type_counts.values()):
+        L.append("| 문제 유형 | 개수 |\n|---|---|" if lang == "ko" else "| Problem type | Count |\n|---|---|")
+        for k, (ko, en) in FAILURE_TYPES.items():
+            if type_counts[k]:
+                L.append(f"| {ko if lang == 'ko' else en} | {type_counts[k]} |")
+        L.append("")
 
     problems = [r for r in results if r["status"] not in ("VERIFIED",)]
     problems.sort(key=lambda r: SEVERITY.index(r["status"]))
@@ -872,8 +1028,8 @@ def write_reports(results, out_dir, lang, src_name):
     if not problems:
         L.append("없음.\n" if lang == "ko" else "None.\n")
     else:
-        hdr = "| # | 키 | 판정 | 이유 | 찾은 논문 |" if lang == "ko" else "| # | Key | Status | Why | Matched paper |"
-        L.append(hdr + "\n|---|---|---|---|---|")
+        hdr = "| # | 키 | 판정 | 유형 | 이유 | 찾은 논문 |" if lang == "ko" else "| # | Key | Status | Type | Why | Matched paper |"
+        L.append(hdr + "\n|---|---|---|---|---|---|")
         for r in problems:
             m = r.get("match") or {}
             found = ""
@@ -881,7 +1037,10 @@ def write_reports(results, out_dir, lang, src_name):
                 found = f"{md_escape(m['title'])} ({m.get('year') or '?'})"
                 if m.get("doi"):
                     found += f" [doi:{m['doi']}](https://doi.org/{m['doi']})"
-            L.append(f"| {r['index']} | {md_escape(r['key'])} | {STATUS[r['status']][li]} | "
+            cp = r.get("correct_paper") or {}
+            if cp.get("doi") or cp.get("url"):
+                found += f"{' / ' if found else ''}올바른 논문: {md_escape(cp.get('title') or '')} " + (f"[doi:{cp['doi']}](https://doi.org/{cp['doi']})" if cp.get("doi") else str(cp.get("url")))
+            L.append(f"| {r['index']} | {md_escape(r['key'])} | {STATUS[r['status']][li]} | {md_escape(r.get('failure_type_label') or '')} | "
                      f"{md_escape('; '.join(r['reasons']))} | {found} |")
         L.append("")
 
@@ -935,8 +1094,11 @@ def main():
             v = verify(ref, msg)
         except NetworkError as e:
             v = {"status": "ERROR", "reasons": [msg["network"].format(e=e)], "match": None}
+        ft = failure_type(v)
         rec = {"index": i, "key": ref["key"], "status": v["status"],
                "status_label": STATUS[v["status"]][li], "reasons": v["reasons"],
+               "failure_type": ft, "failure_type_label": FAILURE_TYPES[ft][li] if ft else None,
+               "correct_paper": v.get("correct_paper"),
                "input": {k: ref.get(k) for k in ("title", "authors", "year", "doi", "arxiv", "venue", "raw")},
                "match": None}
         m = v.get("match")

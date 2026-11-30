@@ -1,6 +1,6 @@
 ---
 name: experiment-report
-description: Turn raw experiment results (CSV, TSV or Excel files of runs, seeds, conditions, metrics or training logs) into a short, honest report with summary tables, statistics (mean, SD, 95% CI, Welch's t-test with Holm correction, effect size), publication-style figures that you visually check and fix before delivering, and a written summary where every number traces back to the data. Use this whenever the user wants to summarize, analyze, compare, plot, tabulate or write up experiment results, ablations, benchmark runs, multiple seeds, A/B conditions or learning curves, including requests like "실험 결과 정리해줘", "결과 표랑 그래프 만들어줘", "seed별 평균 내줘", "baseline이랑 비교해줘", "학습 곡선 그려줘", "summarize my results.csv", "make plots for my paper", even if they never say "report".
+description: 실험 결과 CSV/TSV/엑셀(여러 seed, 조건, 지표, 학습 로그)을 통계 요약, 그래프, 보고서로 정리할 때 반드시 이 스킬을 쓴다. "실험 결과 정리", "표랑 그래프", "seed별 평균", "baseline 비교", "학습 곡선", "summarize my results.csv"에 해당한다. Turns raw experiment results into computed statistics (mean, SD, 95% CI, Welch t-test with Holm correction), figures that are checked before delivery, and a report whose every number comes from the computed summary.
 license: MIT
 compatibility: Python 3.8+; matplotlib for figures; openpyxl only for .xlsx input.
 ---
@@ -9,7 +9,9 @@ compatibility: Python 3.8+; matplotlib for figures; openpyxl only for .xlsx inpu
 
 Researchers lose hours turning result logs into tables and figures, and that hand work is where errors creep in: a mistyped mean, a figure whose error bars mean nothing stated, a bar chart that hides a real difference, a crashed run silently averaged in. This skill does the mechanical part with scripts, so every number is computed rather than typed. You handle the parts that need judgment: which comparison matters, which figure answers it, whether the figure actually reads well, and what can honestly be claimed.
 
-Scripts live in `${CLAUDE_SKILL_DIR}/scripts/`. If your agent does not substitute that variable, use the `scripts/` folder next to this SKILL.md. Use whichever Python is installed (`python3`, `python`, or `py -3`). Everything runs locally, and no data leaves the machine.
+Scripts live in the `scripts/` folder next to this SKILL.md. In the commands below, `${CLAUDE_SKILL_DIR}` stands for this skill's folder (Claude Code fills it in). In any other agent (Codex, Gemini CLI, Cursor, ...) replace it with the real path of the folder that holds this SKILL.md. Use whichever Python is installed (`python3`, `python`, or `py -3`). Everything runs locally, and no data leaves the machine.
+
+If you cannot run scripts at all (a chat app without code execution), do not invent statistics. Ask the user to run the three scripts and paste the printed output, or compute the numbers only if you have a code tool, and say which it was.
 
 ## Step 1: Look at the data first
 
@@ -82,6 +84,10 @@ Open each PNG with your image-viewing ability and actually look. A script that r
 - The figure matches the numbers in `summary.json`, for example which group is highest.
 
 Fix with flags and re-render. Two or three rounds is normal. In the report, mention anything you changed for honesty reasons, such as switching from bars to points.
+
+**The script also checks the layout itself.** After drawing, `plot.py` prints `CHECK:` lines: overlapping tick labels (with the two names that collide) and text that falls outside the figure. Treat every `CHECK:` finding like something you saw: fix it and re-render until the line says nothing was found. This works for any model, including ones that cannot look at images.
+
+**If you cannot look at images** (a text-only model, or a chat app that cannot open the PNG): rely on the `CHECK:` lines and the `HINT:` lines, keep group names short (about 12 characters), use `--legend outside` when there is a `--hue`, and prefer `point` over `bar` when differences are small. Then tell the user plainly that you did not see the figures, and ask them to open the PNGs and report anything that looks wrong. Do not claim a figure "looks fine".
 
 ## Step 5: Write the report
 
