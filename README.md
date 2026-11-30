@@ -1,13 +1,14 @@
 # research-skills
 
-연구할 때 바로 쓰는 AI 에이전트 스킬 2개입니다. Claude Code를 비롯해 Agent Skills를 지원하는 에이전트에서 쓸 수 있습니다.
+연구할 때 바로 쓰는 AI 에이전트 스킬 3개입니다. Claude Code를 비롯해 Agent Skills를 지원하는 에이전트에서 쓸 수 있습니다.
 
 | 스킬 | 하는 일 | 이렇게 말하면 작동 |
 |---|---|---|
 | **citation-check** | 참고문헌이 실제로 있는 논문인지 무료 공개 DB(Crossref·OpenAlex·arXiv·DataCite)에서 확인합니다. 가짜 인용, 저자·연도 오류, 다른 논문을 가리키는 DOI를 찾고, 인용한 문장을 초록이 뒷받침하는지도 판정합니다. | "이 참고문헌 진짜 있는 논문인지 확인해줘", "제출 전에 .bib 검사해줘" |
 | **experiment-report** | 실험 결과 CSV/엑셀을 요약 통계(평균, SD, 95% CI, Welch t-검정, Holm 보정, 효과크기), 그래프, 짧은 보고서로 정리합니다. 그래프는 AI가 직접 열어 보고 고친 뒤에 넘깁니다. | "실험 결과 정리해서 표랑 그래프 만들어줘", "baseline이랑 비교해줘" |
+| **remember-prefs** | 대화 중에 한 지속적인 요구("앞으로 개조식으로 써줘" 등)를 번호·분류·적용 범위·예외가 붙은 규칙으로 정리해 `preferences.md`에 저장하고, `CLAUDE.md`가 그 파일을 불러오게 합니다. 다음 세션부터 자동으로 적용됩니다. | "앞으로 …해줘, 기억해", "내 설정 보여줘", "P002 지워" |
 
-둘 다 **무료**입니다. 유료 API를 쓰지 않고, 스크립트는 Python 표준 라이브러리로 돌아갑니다(그래프만 matplotlib 필요).
+셋 다 **무료**입니다. 유료 API를 쓰지 않고, 스크립트는 Python 표준 라이브러리로 돌아갑니다(그래프만 matplotlib 필요).
 
 ## 설치
 
@@ -89,6 +90,16 @@ python skills/experiment-report/scripts/plot.py log.csv --kind line --x epoch --
 
 ---
 
+## remember-prefs: 요구를 기억해 다른 세션에도 적용
+
+대화 중에 "앞으로", "항상", "기억해"라고 하거나 같은 지적을 두 번 받으면, 그 요구를 한 가지씩 규칙으로 정리해 저장합니다.
+
+- 저장 위치: 사용자 전체는 `~/.claude/preferences.md`(`~/.claude/CLAUDE.md`가 불러옴), 프로젝트 범위는 `./.claude/preferences.md`(`./CLAUDE.md`가 불러옴).
+- 규칙에는 번호(P001), 분류, 적용 범위, 예외, 날짜가 붙습니다. 저장 전에 기존 규칙과 겹치면 고치고, 부딪치면 사용자에게 묻습니다.
+- 보기·고치기·지우기: `python scripts/prefs.py list|update|remove`. 쓰기 전에 항상 `.bak` 백업을 남깁니다.
+- 시험: 스킬을 켠 세션 1에서 규칙을 저장한 뒤, **스킬 없이 연 새 세션**이 그 규칙을 따랐고, 다른 폴더의 새 세션은 따르지 않았습니다(시나리오 1개, 1회, Claude Code).
+- 비슷한 스킬로 [claude-reflect](https://github.com/BayramAnnakov/claude-reflect)가 있습니다. 훅으로 수정 말투를 자동 포착하고 AGENTS.md에도 기록하는 점이 앞서고, remember-prefs는 규칙 구조화·충돌 확인·수정/삭제 명령에 초점을 둡니다.
+
 ## 스킬이 있을 때와 없을 때 비교
 
 같은 모델(Claude Opus 5)과 같은 Python 가상환경에서 같은 과제를 조건마다 3번씩 돌렸습니다. 두 조건의 차이는 스킬을 불러왔는지 하나뿐입니다. 자세한 방법과 결과는 [`benchmark/`](benchmark/README.md)에 있습니다.
@@ -106,6 +117,7 @@ python skills/experiment-report/scripts/plot.py log.csv --kind line --x epoch --
 
 - citation-check: 책, 학위논문, 국내 학술지, 나온 지 얼마 안 된 논문은 DB에 없을 수 있어서 "찾을 수 없음"이 곧 가짜라는 뜻은 아닙니다. 주장 판정은 초록만 보기 때문에, 확신이 없으면 "판단 불가"로 둡니다. OpenAlex 키워드 검색은 API 키가 없으면 제한되므로 `OPENALEX_API_KEY` 환경변수를 설정하면 더 많이 찾습니다.
 - experiment-report: 독립 표본 비교(Welch t-검정)만 제공합니다. 대응 표본, 비모수 검정, 혼합모형 등이 필요하면 별도 분석이 필요합니다.
+- remember-prefs: 저장한 규칙을 다음 세션에 불러오는 부분은 `CLAUDE.md`의 `@` 불러오기를 씁니다. Claude Code에서만 시험했고, Cursor·ChatGPT·Grok 등에서는 스킬 폴더는 읽혀도 규칙 파일을 자동으로 불러오는지 확인하지 못했습니다(AGENTS.md 지원 필요).
 
 ## 근거 자료
 
@@ -117,10 +129,11 @@ python skills/experiment-report/scripts/plot.py log.csv --kind line --x epoch --
 
 ## English
 
-Two free agent skills for research:
+Three free agent skills for research:
 
 - **citation-check** verifies that references exist via Crossref, OpenAlex, arXiv and DataCite. It flags fabricated entries, wrong metadata, DOIs that point to a different paper, and placeholders, then judges from abstracts whether each source supports the sentence citing it. Use `--lang en` for English reports.
 - **experiment-report** turns result CSV/XLSX files into descriptive statistics, Welch's t-tests with Holm correction and effect sizes, publication-style figures that the agent visually checks and fixes, and a short report where every number comes from the computed summary.
+- **remember-prefs** turns standing requests made in conversation ("always answer tersely") into numbered rules with scope and exceptions, saves them to `preferences.md`, and has `CLAUDE.md` import that file so new sessions follow them. It can list, update and remove rules, and backs up before every write. Tested on Claude Code only.
 
 Install with `/plugin marketplace add gwangmin5882-cloud/research-skills` (Claude Code) or `npx skills add gwangmin5882-cloud/research-skills`. Requires Python 3.8+, plus matplotlib for figures.
 
