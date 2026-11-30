@@ -1,6 +1,6 @@
 ---
 name: experiment-report
-description: 실험 결과 CSV/TSV/엑셀(여러 seed, 조건, 지표, 학습 로그)을 통계 요약, 그래프, 보고서로 정리할 때 반드시 이 스킬을 쓴다. "실험 결과 정리", "표랑 그래프", "seed별 평균", "baseline 비교", "학습 곡선", "summarize my results.csv"에 해당한다. Turns raw experiment results into computed statistics (mean, SD, 95% CI, Welch t-test with Holm correction), figures that are checked before delivery, and a report whose every number comes from the computed summary.
+description: 실험 결과 CSV/TSV/엑셀(여러 seed, 조건, 지표, 학습 로그)을 통계 요약, 그래프, 보고서로 정리할 때 반드시 이 스킬을 쓴다. "실험 결과 정리", "표랑 그래프", "seed별 평균", "baseline 비교", "학습 곡선", "summarize my results.csv"에 해당한다. Turns raw experiment results into computed statistics (mean, SD, 95% CI, Welch t-test with Holm correction), figures that are checked before delivery, and a report whose every number comes from the computed summary and is checked sentence by sentence before delivery.
 license: MIT
 compatibility: Python 3.8+; matplotlib for figures; openpyxl only for .xlsx input.
 ---
@@ -99,6 +99,23 @@ Write `experiment_report/report.md` following `references/report-template.md`. W
 - **Report what didn't work and what's odd** (outliers, missing runs, a condition that got worse). That is where the user learns something.
 - Keep it short. A results section, not a paper.
 
-## Step 6: Hand over
+## Step 6: Check every number and claim in the report, then fix it
+
+Do this after writing `report.md` and before telling the user it is done. It costs extra time and tokens (about 1.7 times the time in our test), so it is on by default but optional: if the user says they only want a quick draft or do not want the check, skip it and say in the hand-over that the sentences were not verified. A table copied from `summary.md` is usually right. The sentences you wrote around it are where errors enter: a value taken from another group or dataset, a rounding that differs from the table, "all methods are 3-4 points lower" when one of them is 6 points lower. A script cannot judge these, so you read and check them yourself.
+
+Go through `report.md` sentence by sentence. For every sentence that contains a number, or a word that stands for numbers ("all", "every", "both", "always", "mostly", "higher", "lower", "no difference", "about N times", a range such as "3-4 points", an ordering such as "A > B > C"), find where it comes from in a `summary.json` and check:
+
+1. **Same subject.** The value belongs to the group, dataset, metric and subset (for example "without row 15") that the sentence names. Taking the right number from the wrong group is the most common error.
+2. **Same rounding and unit.** It matches `summary.md`. Absolute difference (0.03) versus percentage points versus relative percent is stated correctly.
+3. **Generalizations hold in every case.** For "all", "both", "every" or a range, write out the value for each case it covers and confirm all of them fit. If one does not, name it or narrow the claim.
+4. **Direction and order are right,** and a difference whose 95% CI includes 0 is not described as an improvement.
+5. **Significance wording matches** the corrected p-value, CI and n you report.
+6. **Text, table and figure caption agree** with each other.
+
+Write the result to `experiment_report/number_check.md`: one line per checked sentence with the source (file and key) and `ok` or `fixed`. Correct every wrong sentence in `report.md` and re-check the lines you changed. If a number has no source, compute it with code and say how, or remove it. Do not report a claim as checked unless you opened the source value.
+
+In the hand-over, say how many sentences you checked and how many you fixed.
+
+## Step 7: Hand over
 
 In chat, give the 2–4 key findings in plain sentences and the paths to `report.md`, `summary.md` and the figures. Mention any judgment calls (outliers, which dataset was pooled) so the user can disagree.

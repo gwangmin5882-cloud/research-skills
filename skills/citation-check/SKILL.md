@@ -31,6 +31,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/check_refs.py" refs.bib --out citation_check
 
 - `${CLAUDE_SKILL_DIR}` stands for this skill's folder (Claude Code fills it in). In any other agent (Codex, Gemini CLI, Cursor, ...) use the real path of the `scripts/` folder next to this SKILL.md.
 - Use whichever Python 3.8+ is installed (`python3`, `python`, or `py -3` on Windows). Only the standard library is needed. If none is on PATH, look for a conda install (e.g. `~/miniconda3/python.exe`, `~/anaconda3/bin/python`). If there is still none, ask the user to install Python rather than rewriting the script.
+- **Run it in the foreground and wait until it finishes** (give the command a timeout of at least 10 minutes). Do not start it in the background, and do not end your answer while it is still running: the report exists only after the script has finished.
 - `--abstracts` also downloads abstracts for stage 2. Leave it off if the user only wants an existence check.
 - `--lang en` writes the report in English. The default is Korean.
 - Expect about 1 to 3 seconds per reference, and up to about 10 for one that is not found, because the script then also asks DBLP, arXiv and Semantic Scholar. arXiv lookups are deliberately slowed to respect the arXiv API's rate limit.
@@ -97,6 +98,10 @@ Lead with the counts, then the problems ordered by severity: `ID_MISMATCH`, `NOT
 |---|---|---|---|
 
 Point the user to `citation_check/citation_report.md` for the full list. Keep the summary short. The user wants to know what to fix.
+
+## When you wrote the references yourself
+
+If the references in question are ones you just wrote for the user (an introduction, a related-work section), check them before you hand the text over. Replace every reference the check flags (not found, identifier mismatch, wrong details) with a real paper you have confirmed, or remove the citation and the sentence that depends on it. Run the check again on the replacements. Never keep a flagged reference just because it looks plausible, and say which ones you replaced.
 
 ## Optional settings
 
