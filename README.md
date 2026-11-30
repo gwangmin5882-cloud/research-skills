@@ -1,11 +1,12 @@
 # research-skills
 
-연구할 때 바로 쓰는 AI 에이전트 스킬 5개입니다. Claude Code를 비롯해 Agent Skills를 지원하는 에이전트에서 쓸 수 있습니다.
+연구할 때 바로 쓰는 AI 에이전트 스킬 6개입니다. Claude Code를 비롯해 Agent Skills를 지원하는 에이전트에서 쓸 수 있습니다.
 
 | 스킬 | 하는 일 | 이렇게 말하면 작동 |
 |---|---|---|
 | **fake-paper-detector** | 참고문헌이 실제로 있는 논문인지 무료 공개 DB(Crossref·OpenAlex·arXiv·DataCite, 학회 논문은 DBLP·Semantic Scholar)에서 확인합니다. 날조, 저자·연도 변조, 다른 논문을 가리키는 DOI를 유형별로 찾고, 인용한 문장을 초록이 뒷받침하는지도 판정합니다. | "이 참고문헌 진짜 있는 논문인지 확인해줘", "제출 전에 .bib 검사해줘" |
-| **auto-result-report** (결과 정리·검수) | 실험 결과 CSV/엑셀을 요약 통계(평균, SD, 95% CI, Welch t-검정, Holm 보정, 효과크기), 그래프, 짧은 보고서로 정리합니다. 그래프는 AI가 직접 열어 보고 고친 뒤에 넘기고, 이미지를 못 보는 모델을 위해 겹침·잘림을 스크립트도 검사합니다. | "실험 결과 정리해서 표랑 그래프 만들어줘", "baseline이랑 비교해줘" |
+| **auto-result-report** (결과 정리·검수) | 실험 결과 CSV/엑셀을 요약 통계(평균, SD, 95% CI, Welch t-검정, Holm 보정, 효과크기)와 짧은 보고서로 정리하고, 보고서의 숫자와 문장을 계산 결과와 대조해 고칩니다. | "실험 결과 정리해줘", "baseline이랑 비교해줘", "보고서 숫자 검수해줘" |
+| **figure-table-prep** (그림·표 자료 정리) | 논문·보고서에 넣을 그림(그래프, 개념도)과 표를 연구실 글꼴·색·단 폭으로 만들고, 그림 PDF의 글자 겹침·잘림과 표 숫자가 계산 결과에서 온 것인지 계산으로 검사합니다. | "논문 그림 만들어줘", "표 만들어줘", "PDF에서 겹친 곳 검사해줘" |
 | **remember-rules** | 대화 중에 한 지속적인 요구("앞으로 개조식으로 써줘")와 **금지**("이모지는 쓰지 마")를 번호·분류·적용 범위·예외가 붙은 규칙으로 정리해 저장합니다. 이 폴더에서만 또는 모든 세션에, Claude Code·Codex·Gemini CLI·Cursor 중 쓰는 도구의 파일에 기록해 다음 세션부터 자동으로 적용됩니다. | "앞으로 …해줘, 기억해", "…는 하지 마", "내 설정 보여줘", "P002 지워" |
 | **ai-work-review** (AI 결과 검수) | AI에게 분석·논문 문장·요약을 맡길 때, 맡기기 전에 내 해석과 비교하고, 결과 뒤에 틀릴 수 있는 경우·원문 위치·AI가 정한 것·교수님 질문을 붙입니다. 거절한 결과는 규칙 한 줄로 남깁니다. | "검수해줘", "믿어도 돼?", "교수님이라면 뭐라고 할까?" |
 | **paper-polish** (논문 번역·다듬기) | 논문 문단을 번역하고(영어 논문을 한국어로 읽기, 한국어 초안을 영어로) 영어 초안을 다듬되, 숫자·단위·인용·그림 번호가 안 바뀐 것을 스크립트로 대조합니다(영어와 한국어 사이에서도). 원문과 번역을 나란히 보여 주고 연구실 용어집을 점검합니다. | "이 논문 문단 번역해줘", "영어 다듬어줘", "원문과 나란히" |
@@ -99,42 +100,46 @@ python skills/fake-paper-detector/scripts/check_refs.py refs.bib --abstracts --o
 
 **개인정보**: 외부로 보내는 것은 참고문헌의 제목, 저자, 연도, 식별자뿐입니다. 원고 본문은 보내지 않습니다.
 
-## 자동 결과 정리 (auto-result-report)
-
-![point plot 예시](docs/images/accuracy_point.png)
+## 결과 정리·검수 (auto-result-report)
 
 - **숫자는 전부 스크립트가 계산합니다.** 보고서에 들어가는 모든 숫자는 `summary.json`에서 가져옵니다. 손으로 옮기다 생기는 오류를 막기 위해서입니다.
-- **그래프는 AI가 직접 보고 고칩니다.** 한글 깨짐, 라벨 겹침, 범례 가림, 차이를 숨기는 막대그래프 등을 확인한 뒤에 넘깁니다.
+- 보고서에 넣을 **그림과 표는 `figure-table-prep` 스킬이 만들고 검사합니다**(아래).
 - **보고서 문장도 확인합니다.** 보고서를 쓴 뒤 숫자와 "모든"·범위 같은 표현이 든 문장을 계산 결과와 대조하고 틀린 것은 고칩니다(기록은 `number_check.md`). 시간이 더 들기 때문에 기본은 켜짐이고, 빠른 초안만 원하면 생략할 수 있습니다. Opus 5로 3번 돌렸을 때 세 번 모두 수행했고 틀린 문장을 4~10건씩 고쳤습니다. 시간은 평균 344초(검증 없을 때 199초)였고, 별도 AI가 다시 확인해 보니 보고서마다 0~3건이 남아 있었습니다.
 - **정직한 통계**를 씁니다. 다중비교에는 Holm 보정을 하고, 효과크기(Cohen's d)와 n이 작을 때의 경고를 함께 적습니다. 이상치(Grubbs 검정)는 조용히 지우지 않고 보고합니다.
-- 한국어 엑셀 CSV(CP949)와 한글 라벨(맑은 고딕, 애플고딕, 나눔고딕, Noto Sans KR 자동 선택)을 지원합니다.
+- 한국어 엑셀 CSV(CP949)를 읽습니다.
 
 **직접 실행**
 
 ```bash
 python skills/auto-result-report/scripts/summarize.py results.csv --group method --compare baseline
-python skills/auto-result-report/scripts/plot.py results.csv --kind point --x method --y accuracy --hue dataset --out figs/accuracy.png
-python skills/auto-result-report/scripts/plot.py log.csv --kind line --x epoch --y val_loss --hue method
 ```
 
-![line plot 예시](docs/images/val_loss.png)
+## 그림·표 자료 정리 (figure-table-prep)
 
----
+![point plot 예시](docs/images/accuracy_point.png)
 
-### 그림과 표 검수 (결과를 논문에 넣기 전)
+논문 그림은 숫자보다 배치에서 자주 문제가 생깁니다. 라벨이 겹치고, 글자가 가장자리에서 잘리고, 한 단 폭으로 줄이면 글자가 너무 작아집니다. 표에는 계산 결과에 없는 숫자가 끼어듭니다. 이 스킬은 그림과 표를 만들고, **계산으로** 검사합니다. 이미지를 볼 수 없는 모델도 같은 결과를 얻습니다. 숫자는 `auto-result-report`가 계산한 `summary.json`에서 가져옵니다.
 
-결과 정리가 끝나면 그림과 표를 **계산으로** 검수합니다. 눈으로는 놓치기 쉬운 글자 겹침, 가장자리 잘림, 한 단 폭에서 너무 작아지는 글자, 요약 파일에 없는 표의 숫자를 찾습니다. 이미지를 볼 수 없는 모델도 같은 결과를 얻습니다.
-
-| 대상 | 스크립트 | 찾는 것 |
+| 하는 일 | 스크립트 | 내용 |
 |---|---|---|
-| 그림 (PDF) | `check_pdf_layout.py` (PyMuPDF 필요: `pip install pymupdf`) | `OVERLAP` 글자 겹침, `EDGE` 가장자리 잘림, `SMALL` 한 단 폭에서 6 pt 미만, `FONT` Type 3·미임베드 글꼴, `IMAGE` 해상도 부족, `WIDTH` 폭 불일치. `--annotate`를 주면 문제 위치에 빨간 상자를 그린 PNG를 만듭니다. 논문 전체 PDF의 그림 쪽도 같은 방식으로 봅니다. |
-| 표 (보고서) | `check_tables.py` | `NOT_IN_SUMMARY` 어느 `summary.json` 값과도 맞지 않는 숫자, `DECIMALS` 한 열의 소수점 자릿수 불일치, `BAD_VALUE` nan·inf, `DUPLICATE` 같은 행 |
+| 그래프 만들기 | `plot.py` | 점·막대·상자·선·산점도, 오차막대(기본 95% CI), 한글 글꼴. `--paper`는 한 단 폭 3.4 in, 300 dpi, 제목 없음 |
+| 개념도·파이프라인 | `lab_style.py` | 연구실 글꼴·크기·색(색각 이상에도 구분되는 팔레트)·단 폭, TrueType 글꼴 |
+| 그림 점검 (PDF) | `check_pdf_layout.py` (PyMuPDF 필요: `pip install pymupdf`) | `OVERLAP` 글자 겹침, `EDGE` 가장자리 잘림, `SMALL` 한 단 폭에서 6 pt 미만, `FONT` Type 3·미임베드 글꼴, `IMAGE` 해상도 부족, `WIDTH` 폭 불일치. `--annotate`를 주면 문제 위치에 빨간 상자를 그린 PNG를 만듭니다. 논문 전체 PDF의 그림 쪽도 같은 방식으로 봅니다. |
+| 표 만들기 | `make_table.py` | `summary.json`에서 논문 표(평균 ± SD 또는 95% CI, 가장 좋은 값 굵게, 지표별 같은 자릿수, 비교 표)를 Markdown·LaTeX·CSV로. 손으로 입력하는 숫자가 없습니다. |
+| 표 점검 | `check_tables.py` | `NOT_IN_SUMMARY` 어느 `summary.json` 값과도 맞지 않는 숫자, `DECIMALS` 한 열의 자릿수 불일치, `BAD_VALUE` nan·inf, `DUPLICATE` 같은 행 |
 
-개념도·파이프라인 그림은 `lab_style.py`(연구실 글꼴·색·단 폭·TrueType 글꼴)로 그립니다. 연구실 설정(분야, 단 폭, 글꼴, 색, 용어집)은 `lab-profile.md` 한 파일에 적어 두면 읽습니다(양식: `skills/auto-result-report/references/lab-profile.template.md`).
+연구실 설정(분야, 단 폭, 글꼴, 색, 용어집)은 `lab-profile.md` 한 파일에 적어 두면 읽습니다(양식: `skills/figure-table-prep/references/lab-profile.template.md`).
 
-예제: `examples/auto-result-report/figure-check/make_samples.py`가 일부러 망가뜨린 그림(`bad_figure.pdf`: 긴 라벨 겹침, 겹친 직접 라벨, 3.5 pt 글자, 잘린 글자)과 깨끗한 그림을 만듭니다. 검사기는 앞 그림에서 17개를 짚고 뒤 그림은 통과시킵니다.
+```bash
+python skills/figure-table-prep/scripts/plot.py results.csv --kind point --x method --y accuracy --hue dataset --paper --out figs/accuracy.pdf
+python skills/figure-table-prep/scripts/check_pdf_layout.py figs/accuracy.pdf --target-width-mm 85 --annotate check/accuracy
+python skills/figure-table-prep/scripts/make_table.py experiment_report/all/summary.json --metrics accuracy --higher accuracy --compare --out tables/table1.md
+python skills/figure-table-prep/scripts/check_tables.py report.md --summary-dir experiment_report
+```
 
-**시험 (Sonnet, 3회씩)**: 네 상자 파이프라인 그림을 한 단 폭 PDF로 그리게 했습니다. 스킬 없이 그린 그림 3개는 검사기로 보면 모두 문제가 9~11개(글자 겹침 8~10개와 Type 3 글꼴)였고, 스킬을 쓴 그림 3개는 모두 0개였습니다. 표 검사기는 Opus 5가 만든 보고서 3건의 표 8~10개에서, 고치지 않은 보고서는 "직접 계산한 값"만 지목하고 표 숫자 하나를 일부러 바꾸면 그 값을 정확히 지목했습니다.
+예제: `examples/figure-table-prep/make_samples.py`가 일부러 망가뜨린 그림(`bad_figure.pdf`: 긴 라벨 겹침, 겹친 직접 라벨, 3.5 pt 글자, 잘린 글자)과 깨끗한 그림을 만듭니다. 검사기는 앞 그림에서 17개를 짚고 뒤 그림은 통과시킵니다.
+
+![line plot 예시](docs/images/val_loss.png)
 
 영상으로 본 오픈소스 `nature-skills`(영어 문장 다듬기·숫자와 단위 확인·연구 그림 배치와 PDF 겹침 검사)의 기능을 참고해 연구실용으로 새로 만들었고, 그 저장소의 코드나 문구는 쓰지 않았습니다.
 

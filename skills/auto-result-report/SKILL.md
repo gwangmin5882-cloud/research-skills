@@ -1,17 +1,17 @@
 ---
 name: auto-result-report
-description: 실험 결과 CSV/TSV/엑셀(여러 seed, 조건, 지표, 학습 로그)을 통계 요약, 그래프, 보고서로 정리하고, 결과의 그림과 표를 검수할 때 반드시 이 스킬을 쓴다. "실험 결과 정리", "표랑 그래프", "seed별 평균", "baseline 비교", "학습 곡선", "그림 검수", "표 검수", "그림 글자 겹쳤어", "PDF에서 겹친 곳", "논문 그림", "summarize my results.csv"에 해당한다. Turns raw experiment results into computed statistics (mean, SD, 95% CI, Welch t-test with Holm correction), figures and a report whose every number comes from the computed summary and is checked sentence by sentence, then reviews the figures (overlapping or clipped text, too-small text, fonts, resolution, in the PDF) and the tables (every value traced to the summary files, consistent decimals) before delivery.
+description: 실험 결과 CSV/TSV/엑셀(여러 seed, 조건, 지표, 학습 로그)을 통계 요약과 보고서로 정리하고, 보고서의 숫자와 문장을 검수할 때 반드시 이 스킬을 쓴다. "실험 결과 정리", "seed별 평균", "baseline 비교", "학습 곡선", "결과 보고서", "숫자 검수", "문장 검수", "summarize my results.csv"에 해당한다. Turns raw experiment results into computed statistics (mean, SD, 95% CI, Welch t-test with Holm correction) and a report whose every number comes from the computed summary and is checked sentence by sentence before delivery. Figures and tables for the report are made and checked by the figure-table-prep skill.
 license: MIT
-compatibility: Python 3.8+; matplotlib for figures; openpyxl only for .xlsx input.
+compatibility: Python 3.8+ (standard library); openpyxl only for .xlsx input.
 ---
 
-# Experiment report
+# 결과 정리·검수 (auto-result-report)
 
-Researchers lose hours turning result logs into tables and figures, and that hand work is where errors creep in: a mistyped mean, a figure whose error bars mean nothing stated, a bar chart that hides a real difference, a crashed run silently averaged in. This skill does the mechanical part with scripts, so every number is computed rather than typed. You handle the parts that need judgment: which comparison matters, which figure answers it, whether the figure actually reads well, and what can honestly be claimed.
+Researchers lose hours turning result logs into numbers and a write-up, and that hand work is where errors creep in: a mistyped mean, a crashed run silently averaged in, a sentence that says "all methods" when one does not fit. This skill does the mechanical part with scripts, so every number is computed rather than typed. You handle the parts that need judgment: which comparison matters, and what can honestly be claimed. The figures and tables of the report come from the `figure-table-prep` skill.
 
 Scripts live in the `scripts/` folder next to this SKILL.md. In the commands below, `${CLAUDE_SKILL_DIR}` stands for this skill's folder (Claude Code fills it in). In any other agent (Codex, Gemini CLI, Cursor, ...) replace it with the real path of the folder that holds this SKILL.md. Use whichever Python is installed (`python3`, `python`, or `py -3`). Everything runs locally, and no data leaves the machine.
 
-If you cannot run scripts at all (a chat app without code execution), do not invent statistics. Ask the user to run the three scripts and paste the printed output, or compute the numbers only if you have a code tool, and say which it was.
+If you cannot run scripts at all (a chat app without code execution), do not invent statistics. Ask the user to run the script and paste the printed output, or compute the numbers only if you have a code tool, and say which it was.
 
 ## Step 1: Look at the data first
 
@@ -52,44 +52,11 @@ Read the `notes` in the output and take each one seriously:
 - *Very large Cohen's d* usually means a tiny SD. Lead with the raw difference and its CI.
 - Tests from separate runs (e.g. per dataset) are not corrected together. If you make many tests overall, say so, or Holm-correct them all with `tableio.holm`.
 
-## Step 3: Make the figures
+## Step 3: Figures and tables
 
-```bash
-python "${CLAUDE_SKILL_DIR}/scripts/plot.py" results.csv --kind point --x method --y accuracy --hue dataset --out experiment_report/figs/accuracy.png
-```
+The report's figures and tables are made and checked by the **`figure-table-prep`** skill: it draws the plots (error bars, lab fonts, column width), builds paper-style tables from the `summary.json` files, and checks both by calculation (overlapping or clipped text, small text, every table value traced to the summary). Use it for any figure or table you put in the report, and for anything that goes into a paper. If that skill is not installed, say so and write the report with the tables of `summary.md` and no figures; do not draw figures you cannot check.
 
-Pick the kind that answers the question:
-
-| Question | Kind | Notes |
-|---|---|---|
-| Which condition is best (final results)? | `point` or `bar` | `bar` must start at 0, so it hides small differences. The script prints a HINT when that happens; switch to `point`. |
-| How spread out are the runs? | `box` | Shows every run as a dot. Good for timing and latency. |
-| How does a metric evolve (epochs, steps, data size)? | `line` | Mean line with an error band across repeats. |
-| Is there a trade-off between two metrics? | `scatter` | e.g. accuracy vs training time, coloured by method |
-
-Other options: `--error ci95|sd|sem|none` (default 95% CI), `--order` to control group order (put the baseline first), `--ylabel` to add units (comma-separated, one per metric), `--xlabel`, `--rotate`, `--legend inside|outside|none`, `--filter`, `--exclude-rows`, `--logy`, `--ylim`. Several metrics in `--y` become side-by-side panels.
-
-Each figure gets a small caption line ("error bars: 95% CI; n = 5 per group") and a sidecar `.json` with the same facts. Use them in the report caption.
-
-## Step 4: Look at every figure before you show it
-
-Open each PNG with your image-viewing ability and actually look. A script that runs without errors can still produce a figure that misleads or is unreadable, and only looking catches it. Check:
-
-- Text renders properly. Korean labels shown as □□□ mean a missing font; the script picks Malgun Gothic, AppleGothic, NanumGothic or Noto Sans KR when installed.
-- Tick labels do not overlap or get cut off. If they do, use `--rotate 30`, shorter group names, or `--width`.
-- The legend does not cover data. If it does, use `--legend outside`.
-- Axis labels say what is plotted, with units.
-- The y axis does not exaggerate or hide differences. Bars must start at 0; if that hides everything, switch to `point`.
-- Group order makes sense, with the baseline first.
-- The figure matches the numbers in `summary.json`, for example which group is highest.
-
-Fix with flags and re-render. Two or three rounds is normal. In the report, mention anything you changed for honesty reasons, such as switching from bars to points.
-
-**The script also checks the layout itself.** After drawing, `plot.py` prints `CHECK:` lines: overlapping tick labels (with the two names that collide) and text that falls outside the figure. Treat every `CHECK:` finding like something you saw: fix it and re-render until the line says nothing was found. This works for any model, including ones that cannot look at images.
-
-**If you cannot look at images** (a text-only model, or a chat app that cannot open the PNG): rely on the `CHECK:` lines and the `HINT:` lines, keep group names short (about 12 characters), use `--legend outside` when there is a `--hue`, and prefer `point` over `bar` when differences are small. Then tell the user plainly that you did not see the figures, and ask them to open the PNGs and report anything that looks wrong. Do not claim a figure "looks fine".
-
-## Step 5: Write the report
+## Step 4: Write the report
 
 Write `experiment_report/report.md` following `references/report-template.md`. Write in the user's language. Principles:
 
@@ -104,12 +71,12 @@ Write `experiment_report/report.md` following `references/report-template.md`. W
 If the user wants something to paste into a paper or thesis ("논문에 넣을", "paper figure", "Results 문장"), deliver exactly these three things on top of the normal files, and keep each short:
 
 1. **The test and why, in one line.** Take it from `test_rationale` in `summary.json` (also in `summary.md` under "Why this test"). Say it in the user's language and in one sentence, for example: which test, why that one fits these data, and what its limit is. Do not name a test the script did not run.
-2. **One figure.** Pick the single figure that answers the main question and render it with `--paper` (journal single-column width, 300 dpi, small text, no title; use `--paper double` for a two-column-wide figure). Put the explanation in the caption, not in the figure: what the error bars are, n per group. Look at it like any other figure (Step 4) and run Step 7 on it.
-3. **Two result sentences in paper style.** Past tense, the difference with its 95% CI and the corrected p or effect size, no "significantly" without a corrected p. Every number copied from `summary.json` with the rounding of `summary.md`. Then run Step 6 on these two sentences before handing them over.
+2. **One figure.** Pick the single figure that answers the main question and make it with the `figure-table-prep` skill (`plot.py --paper`: journal single-column width, 300 dpi, small text, no title; `--paper double` for a two-column-wide figure) and let that skill check it. Put the explanation in the caption, not in the figure: what the error bars are, n per group.
+3. **Two result sentences in paper style.** Past tense, the difference with its 95% CI and the corrected p or effect size, no "significantly" without a corrected p. Every number copied from `summary.json` with the rounding of `summary.md`. Then run Step 5 on these two sentences before handing them over.
 
 Do not write the discussion or claim a mechanism; say what the data show, and leave the interpretation to the user.
 
-## Step 6: Check every number and claim in the report, then fix it
+## Step 5: Check every number and claim in the report, then fix it
 
 Do this after writing `report.md` and before telling the user it is done. It costs extra time and tokens (about 1.7 times the time in our test), so it is on by default but optional: if the user says they only want a quick draft or do not want the check, skip it and say in the hand-over that the sentences were not verified. A table copied from `summary.md` is usually right. The sentences you wrote around it are where errors enter: a value taken from another group or dataset, a rounding that differs from the table, "all methods are 3-4 points lower" when one of them is 6 points lower. A script cannot judge these, so you read and check them yourself.
 
@@ -126,30 +93,6 @@ Write the result to `experiment_report/number_check.md`: one line per checked se
 
 In the hand-over, say how many sentences you checked and how many you fixed.
 
-## Step 7: Review the figures and the tables
+## Step 6: Hand over
 
-Run this on everything that goes to the user, and always when the result goes into a paper. A figure that looks fine on screen can have text on top of text, labels cut off at the edge, or text that becomes unreadable at the column width of the paper. A table can carry a value that is not in the computed summary. Both are found by calculation, so this works for models that cannot look at images too.
-
-**Figures.** Save the figure as a vector PDF (`--out fig.pdf`; add `--paper` for a single-column paper figure), then:
-
-```bash
-python "${CLAUDE_SKILL_DIR}/scripts/check_pdf_layout.py" fig.pdf --target-width-mm 85 --annotate check/fig
-```
-
-It prints `CHECK:` lines: `OVERLAP` (text on text), `EDGE` (clipped at the page edge), `SMALL` (below `--min-pt`, default 6 pt, after scaling to the target width), `FONT` (Type 3 or not embedded), `IMAGE` (low resolution), `WIDTH`. `--annotate` writes a PNG with each finding boxed in red. Fix (shorter or rotated labels, `layout="constrained"`, size, position) and run again until it says nothing was found. Use `--pages` and no `--target-width-mm` for a finished paper PDF: text of the body that runs into a figure label is reported as `OVERLAP` too. It needs PyMuPDF (`pip install pymupdf`); if it cannot be installed, use the manual checklist in `references/figure-rules.md` and say that the check was done by eye.
-
-For a figure that is not a plot of the data (pipeline, set-up, concept diagram) draw it with `scripts/lab_style.py` (`lab_style.figure("single")`, then `lab_style.save(fig, "name")`): lab font, size at the final width, colour-blind safe palette, TrueType fonts, and it saves a PDF plus a 300 dpi PNG. The rules are in `references/figure-rules.md`. If the lab has a `lab-profile.md` (template: `references/lab-profile.template.md`), read its figure section first: column widths, fonts, palette.
-
-**Tables.** Check the report's tables against the computed summaries:
-
-```bash
-python "${CLAUDE_SKILL_DIR}/scripts/check_tables.py experiment_report/report.md --summary-dir experiment_report
-```
-
-`NOT_IN_SUMMARY` is a number in a table that no `summary.json` value rounds to (a typo, a value from another group, or something you computed yourself: explain it in the report or remove it), `DECIMALS` is a column with mixed decimals, `BAD_VALUE` is nan or inf, `DUPLICATE` is an identical row twice. Fix every finding, or say why it is fine, and run it again.
-
-Report in the hand-over: how many figure and table problems were found and fixed, and that the figures were checked by calculation (and, if you could see them, by eye).
-
-## Step 8: Hand over
-
-In chat, give the 2–4 key findings in plain sentences and the paths to `report.md`, `summary.md` and the figures. Mention any judgment calls (outliers, which dataset was pooled) so the user can disagree.
+In chat, give the 2–4 key findings in plain sentences and the paths to `report.md`, `summary.md` and the figures and tables. Mention any judgment calls (outliers, which dataset was pooled) so the user can disagree.

@@ -132,6 +132,7 @@ def main():
             seen.add(key)
         # per-column decimals and per-cell checks
         for ci in range(ncol):
+            repeated = len({r[0] for r in rows if r}) < len(rows)   # e.g. a comparison table with one row per metric and group
             col_decs = {}
             for r in rows:
                 if ci >= len(r):
@@ -147,16 +148,20 @@ def main():
                 if ci > 0 or len(nums) > 0:
                     first = nums[0]
                     if "." in first:
-                        col_decs.setdefault(decimals(first), []).append(r[0] if r else "")
+                        col_decs.setdefault((r[0] if repeated and ci > 0 else None, decimals(first)), []).append(r[0] if r else "")
                 for n in nums:
                     checked += 1
                     if "." not in n and abs(float(n)) <= 1000 and "e" not in n.lower():
                         continue  # counts, seeds, row numbers
                     if values and not matches(n, values):
                         report("NOT_IN_SUMMARY", ti, f"{n} (column '{header[ci]}', row '{r[0] if r else ''}') is not a value of the summary files")
-            if len(col_decs) > 1 and ci > 0:
-                detail = ", ".join(f"{d} decimals in {', '.join(v[:2])}" for d, v in sorted(col_decs.items()))
-                report("DECIMALS", ti, f"column '{header[ci]}' mixes decimals: {detail}")
+            by_scope = {}
+            for (scope, d), v in col_decs.items():
+                by_scope.setdefault(scope, {})[d] = v
+            for scope, dmap in by_scope.items():
+                if len(dmap) > 1 and ci > 0:
+                    detail = ", ".join(f"{d} decimals in {', '.join(v[:2])}" for d, v in sorted(dmap.items()))
+                    report("DECIMALS", ti, f"column '{header[ci]}' mixes decimals" + (f" for '{scope}'" if scope else "") + f": {detail}")
 
     print(f"TABLE: checked {checked} numbers in {len(tables)} table(s) against {len(values)} summary values from {len(paths)} file(s)")
     if findings == 0:

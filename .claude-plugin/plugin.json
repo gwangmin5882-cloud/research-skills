@@ -1,7 +1,7 @@
 {
   "name": "research-skills",
   "version": "0.1.0",
-  "description": "Five research skills: fake-paper-detector (references exist and support the claim), auto-result-report (statistics, report with verified sentences, figure and table review), remember-rules (standing requests and prohibitions saved for new sessions), ai-work-review (review notes on AI analysis and writing), paper-polish (paper translation and polishing that keeps every number and unit).",
+  "description": "Six research skills: fake-paper-detector (references exist and support the claim), auto-result-report (statistics and a report with verified sentences), figure-table-prep (journal-ready figures and tables, checked by calculation), remember-rules (standing requests and prohibitions saved for new sessions), ai-work-review (review notes on AI analysis and writing), paper-polish (paper translation and polishing that keeps every number and unit).",
   "author": {
     "name": "gwangmin5882-cloud"
   },

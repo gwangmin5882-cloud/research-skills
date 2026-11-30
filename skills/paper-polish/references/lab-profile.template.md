@@ -1,7 +1,7 @@
 # Lab profile (연구실 설정)
 
 Copy this file to `lab-profile.md` in the project root (or `~/.paper-lab/lab-profile.md` for all projects) and fill it in once.
-The paper-polish and auto-result-report skills read it before they edit anything. Lines you leave empty fall back to the defaults.
+The paper-polish and figure-table-prep skills read it before they edit anything. Lines you leave empty fall back to the defaults.
 
 ## 1. Field and venues
 - Field: <!-- ai-data | engineering-manufacturing | both -->
