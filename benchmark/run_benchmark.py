@@ -178,7 +178,7 @@ def summarize_transcript(path):
                         meta["tool_calls"] += 1
                         meta["tools"][name] = meta["tools"].get(name, 0) + 1
                         inp = json.dumps(block.get("input") or {}, ensure_ascii=False)
-                        if name == "Skill" and ("citation-check" in inp or "experiment-report" in inp):
+                        if name == "Skill" and ("fake-paper-detector" in inp or "auto-result-report" in inp):
                             meta["skill_invoked"] = True
                         if any(s in inp for s in ("check_refs.py", "summarize.py", "plot.py")):
                             meta["skill_script_used"] = True

@@ -143,8 +143,16 @@ def main():
             notes.append(f"{len(plan)} comparisons per metric; use p_holm (Holm-corrected within each metric). "
                          f"Tests in separate runs (e.g. per dataset) are not corrected together")
 
+    rationale = None
+    if comparisons:
+        ns = [c[k] for cs in comparisons.values() for c in cs for k in ("n_group", "n_reference")]
+        k_cmp = len(plan)
+        rationale = ("Welch's t-test: the groups are independent runs and equal variances are not assumed. "
+                     f"Group sizes are n = {min(ns)}-{max(ns)}, " + ("so normality cannot be checked reliably; read the 95% CI of the difference and Cohen's d, not only p. "
+                     "A rank-based test is not computed here. " if min(ns) < 10 else "so the t-test is reasonable if the values are roughly symmetric. ")
+                     + (f"{k_cmp} comparisons per metric are Holm-corrected (use p_holm)." if k_cmp > 1 else "One comparison per metric, so no multiplicity correction."))
     os.makedirs(args.out, exist_ok=True)
-    out = {"tool": "experiment-report/summarize.py 0.2.0", "input": info, "filters": args.filter,
+    out = {"tool": "auto-result-report/summarize.py 0.3.0", "test_rationale": rationale, "input": info, "filters": args.filter,
            "excluded_rows": dropped, "group_by": group_cols, "groups": groups, "metrics": metrics,
            "decimals": decimals, "excluded_numeric_columns": excluded, "columns": prof,
            "stats": stats, "comparisons": comparisons, "notes": notes}
@@ -195,6 +203,8 @@ def main():
                          f"{f(c['ci95_diff'][1])}] | {c['t']:.2f} | {c['df']:.1f} | "
                          f"{T.fmt_p(c['p'])} | {T.fmt_p(c['p_holm'])} | "
                          f"{'-' if c['cohen_d'] is None else format(c['cohen_d'], '.2f')} |")
+    if rationale:
+        L += ["", "## Why this test", "", rationale]
     if notes:
         L += ["", "## Notes", ""] + [f"- {n}" for n in notes]
     with open(os.path.join(args.out, "summary.md"), "w", encoding="utf-8") as fh:

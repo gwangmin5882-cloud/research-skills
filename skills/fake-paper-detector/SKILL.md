@@ -1,5 +1,5 @@
 ---
-name: citation-check
+name: fake-paper-detector
 description: Check whether the references in a paper, thesis, report, BibTeX file or AI-generated answer really exist and are cited correctly, using free public databases (Crossref, OpenAlex, arXiv, DataCite, plus DBLP and Semantic Scholar for conference papers without a DOI). Flags fabricated references, wrong authors/years, DOIs or arXiv IDs that point to a different paper, placeholders, and only-similar-title matches, then checks whether each source's abstract supports the sentence citing it. Use this whenever the user wants to verify, audit, proofread or sanity-check citations, a bibliography, a .bib file or a reference list, including requests like "are these papers real?", "AI가 준 참고문헌 진짜야?", "인용 검증", "참고문헌 확인", "가짜 인용 찾아줘", "hallucinated citations", "check my references before submission", even if the word "verify" never appears.
 license: MIT
 ---

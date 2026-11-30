@@ -1,7 +1,7 @@
 {
   "name": "research-skills",
   "version": "0.1.0",
-  "description": "Two research skills: citation-check verifies that references exist (Crossref/OpenAlex/arXiv) and support the citing sentence; experiment-report turns result CSV/Excel into statistics, visually self-checked figures and a short report.",
+  "description": "Six research skills: fake-paper-detector (references exist and support the claim), auto-result-report (statistics, checked figures, report with verified sentences), remember-rules (standing requests and prohibitions saved for new sessions), ai-work-review (review notes on AI analysis and writing), paper-polish (academic English that keeps every number and unit), paper-figure-check (journal-ready figures and PDF overlap check).",
   "author": {
     "name": "gwangmin5882-cloud"
   },
@@ -14,6 +14,8 @@
     "hallucination",
     "statistics",
     "plots",
-    "experiments"
+    "experiments",
+    "academic-writing",
+    "figures"
   ]
 }

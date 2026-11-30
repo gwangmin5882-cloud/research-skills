@@ -1,14 +1,17 @@
 # research-skills
 
-연구할 때 바로 쓰는 AI 에이전트 스킬 3개입니다. Claude Code를 비롯해 Agent Skills를 지원하는 에이전트에서 쓸 수 있습니다.
+연구할 때 바로 쓰는 AI 에이전트 스킬 6개입니다. Claude Code를 비롯해 Agent Skills를 지원하는 에이전트에서 쓸 수 있습니다.
 
 | 스킬 | 하는 일 | 이렇게 말하면 작동 |
 |---|---|---|
-| **citation-check** | 참고문헌이 실제로 있는 논문인지 무료 공개 DB(Crossref·OpenAlex·arXiv·DataCite, 학회 논문은 DBLP·Semantic Scholar)에서 확인합니다. 날조, 저자·연도 변조, 다른 논문을 가리키는 DOI를 유형별로 찾고, 인용한 문장을 초록이 뒷받침하는지도 판정합니다. | "이 참고문헌 진짜 있는 논문인지 확인해줘", "제출 전에 .bib 검사해줘" |
-| **experiment-report** | 실험 결과 CSV/엑셀을 요약 통계(평균, SD, 95% CI, Welch t-검정, Holm 보정, 효과크기), 그래프, 짧은 보고서로 정리합니다. 그래프는 AI가 직접 열어 보고 고친 뒤에 넘기고, 이미지를 못 보는 모델을 위해 겹침·잘림을 스크립트도 검사합니다. | "실험 결과 정리해서 표랑 그래프 만들어줘", "baseline이랑 비교해줘" |
-| **remember-prefs** | 대화 중에 한 지속적인 요구("앞으로 개조식으로 써줘")와 **금지**("이모지는 쓰지 마")를 번호·분류·적용 범위·예외가 붙은 규칙으로 정리해 저장합니다. 이 폴더에서만 또는 모든 세션에, Claude Code·Codex·Gemini CLI·Cursor 중 쓰는 도구의 파일에 기록해 다음 세션부터 자동으로 적용됩니다. | "앞으로 …해줘, 기억해", "…는 하지 마", "내 설정 보여줘", "P002 지워" |
+| **fake-paper-detector** | 참고문헌이 실제로 있는 논문인지 무료 공개 DB(Crossref·OpenAlex·arXiv·DataCite, 학회 논문은 DBLP·Semantic Scholar)에서 확인합니다. 날조, 저자·연도 변조, 다른 논문을 가리키는 DOI를 유형별로 찾고, 인용한 문장을 초록이 뒷받침하는지도 판정합니다. | "이 참고문헌 진짜 있는 논문인지 확인해줘", "제출 전에 .bib 검사해줘" |
+| **auto-result-report** | 실험 결과 CSV/엑셀을 요약 통계(평균, SD, 95% CI, Welch t-검정, Holm 보정, 효과크기), 그래프, 짧은 보고서로 정리합니다. 그래프는 AI가 직접 열어 보고 고친 뒤에 넘기고, 이미지를 못 보는 모델을 위해 겹침·잘림을 스크립트도 검사합니다. | "실험 결과 정리해서 표랑 그래프 만들어줘", "baseline이랑 비교해줘" |
+| **remember-rules** | 대화 중에 한 지속적인 요구("앞으로 개조식으로 써줘")와 **금지**("이모지는 쓰지 마")를 번호·분류·적용 범위·예외가 붙은 규칙으로 정리해 저장합니다. 이 폴더에서만 또는 모든 세션에, Claude Code·Codex·Gemini CLI·Cursor 중 쓰는 도구의 파일에 기록해 다음 세션부터 자동으로 적용됩니다. | "앞으로 …해줘, 기억해", "…는 하지 마", "내 설정 보여줘", "P002 지워" |
+| **ai-work-review** (AI 결과 검수) | AI에게 분석·논문 문장·요약을 맡길 때, 맡기기 전에 내 해석과 비교하고, 결과 뒤에 틀릴 수 있는 경우·원문 위치·AI가 정한 것·교수님 질문을 붙입니다. 거절한 결과는 규칙 한 줄로 남깁니다. | "검수해줘", "믿어도 돼?", "교수님이라면 뭐라고 할까?" |
+| **paper-polish** (논문 영어 다듬기) | 영어 초안(또는 한국어 초안)을 논문 문장으로 다듬되, 숫자·단위·인용·그림 번호가 안 바뀐 것을 스크립트로 대조하고 단위 표기와 연구실 용어집을 점검합니다. | "영어 다듬어줘", "abstract 고쳐줘", "원문과 나란히" |
+| **paper-figure-check** (논문 그림 점검) | 논문 그림(그래프, 개념도)을 연구실 글꼴·색·단 폭으로 만들고, PDF에서 글자 겹침·잘림·너무 작은 글자·글꼴 문제를 찾아 빨간 상자로 표시합니다. | "논문 그림 그려줘", "PDF에서 겹친 곳 검사해줘" |
 
-셋 다 **무료**입니다. 유료 API를 쓰지 않고, 스크립트는 Python 표준 라이브러리로 돌아갑니다(그래프만 matplotlib 필요).
+모두 **무료**입니다. 유료 API를 쓰지 않고, 스크립트는 Python 표준 라이브러리로 돌아갑니다(그래프만 matplotlib 필요).
 
 ## 설치
 
@@ -35,17 +38,17 @@ npx skills add gwangmin5882-cloud/research-skills
 
 | 도구 | 설치 | 비고 |
 |---|---|---|
-| Claude Code | 위의 플러그인 설치 | Opus 5, Sonnet, Haiku에서 시험함 (Haiku는 remember-prefs·experiment-report를 자동으로 고르지 못해 스킬 이름을 말해야 함) |
-| Cursor | `skills/` 안의 폴더를 `.cursor/skills/`, `.agents/skills/` 또는 `~/.cursor/skills/`에 복사 (`.claude/skills/`도 읽음, 공식 문서) | `remember-prefs`는 `--targets cursor`로 `.cursor/rules/`에 기록 |
-| Codex | `npx skills add` 또는 `.codex/skills/`에 복사 | `remember-prefs`는 `--targets agents`로 `AGENTS.md`에 기록 |
-| Gemini CLI | `npx skills add` | `remember-prefs`는 `--targets gemini`로 `GEMINI.md`에 기록 |
-| ChatGPT, Grok 앱 | 스킬 업로드 (코드 실행이 안 되면 `SKILL.md`의 "스크립트를 실행할 수 없을 때" 절차를 따름) | `remember-prefs`는 `export`로 뽑은 문장을 맞춤 설정에 붙여 넣기 |
+| Claude Code | 위의 플러그인 설치 | Opus 5, Sonnet, Haiku에서 시험함 (Haiku는 remember-rules·auto-result-report를 자동으로 고르지 못해 스킬 이름을 말해야 함) |
+| Cursor | `skills/` 안의 폴더를 `.cursor/skills/`, `.agents/skills/` 또는 `~/.cursor/skills/`에 복사 (`.claude/skills/`도 읽음, 공식 문서) | `remember-rules`는 `--targets cursor`로 `.cursor/rules/`에 기록 |
+| Codex | `npx skills add` 또는 `.codex/skills/`에 복사 | `remember-rules`는 `--targets agents`로 `AGENTS.md`에 기록 |
+| Gemini CLI | `npx skills add` | `remember-rules`는 `--targets gemini`로 `GEMINI.md`에 기록 |
+| ChatGPT, Grok 앱 | 스킬 업로드 (코드 실행이 안 되면 `SKILL.md`의 "스크립트를 실행할 수 없을 때" 절차를 따름) | `remember-rules`는 `export`로 뽑은 문장을 맞춤 설정에 붙여 넣기 |
 
 Claude 계열 모델 말고 실제로 돌려 본 도구는 아직 없습니다. 위 파일 위치는 각 도구의 문서를 따른 것이니, 처음 쓸 때 한 번 확인해 주세요.
 
 ---
 
-## citation-check: 인용 검증
+## 가짜 논문 판독기 (fake-paper-detector)
 
 AI가 만든 참고문헌에는 실제로 없는 논문이 섞입니다. 2025년 NeurIPS에서는 심사를 통과한 논문에서도 가짜 인용 100개가 발견됐습니다. 이 스킬은 두 단계로 확인합니다.
 
@@ -74,9 +77,9 @@ AI가 만든 참고문헌에는 실제로 없는 논문이 섞입니다. 2025년
 
 **어디서 찾나**: 먼저 Crossref·OpenAlex·arXiv·DataCite에서 찾고, 못 찾았을 때만 DBLP(컴퓨터과학 학회 논문)와 arXiv 제목 검색, Semantic Scholar를 이어서 조회합니다. DOI가 없는 NeurIPS·ICLR 논문이 "찾을 수 없음"으로 잘못 나오던 문제를 줄이려는 것입니다. 참고로 Haiku가 만든 참고문헌 200개 중 경고가 났던 52건을 다시 돌리면, 진짜 논문인데 잘못 경고한 건이 36건에서 11건으로 줄고(그중 '찾을 수 없음'·'식별자 불일치' 같은 강한 경고는 2건), 진짜 문제 16건 중 15건은 계속 경고에 올랐습니다. 같은 자료로 고친 결과라, 새 자료로 다시 확인이 필요합니다.
 
-**Haiku가 참고문헌을 쓸 때 쓰면**: 같은 요청(참고문헌 10개가 달린 서론, 주제 5개 × 3회)으로 Haiku에게 쓰게 했더니 스킬 없이는 50개당 틀린 참고문헌이 18.2개, `citation-check`를 써서 확인·수정하게 하면 2.5개였습니다. 대신 시간은 0.7분에서 4.6분으로, 토큰은 2만에서 51만으로 늘었습니다. Haiku는 스킬 이름을 말하지 않으면 15번 중 5번만 스킬을 호출했습니다(그때 틀린 것은 12.5개). 틀린 것의 판정은 검사기가 의심한 항목을 조건을 가리고 웹 검색으로 다시 확인한 것이고, 의심하지 않은 항목은 맞다고 보았습니다.
+**Haiku가 참고문헌을 쓸 때 쓰면**: 같은 요청(참고문헌 10개가 달린 서론, 주제 5개 × 3회)으로 Haiku에게 쓰게 했더니 스킬 없이는 50개당 틀린 참고문헌이 18.2개, `fake-paper-detector`를 써서 확인·수정하게 하면 2.5개였습니다. 대신 시간은 0.7분에서 4.6분으로, 토큰은 2만에서 51만으로 늘었습니다. Haiku는 스킬 이름을 말하지 않으면 15번 중 5번만 스킬을 호출했습니다(그때 틀린 것은 12.5개). 틀린 것의 판정은 검사기가 의심한 항목을 조건을 가리고 웹 검색으로 다시 확인한 것이고, 의심하지 않은 항목은 맞다고 보았습니다.
 
-예제(`examples/citation-check/refs_sample.bib`, 일부러 틀리게 만든 항목 포함)를 넣으면 이렇게 판정됩니다.
+예제(`examples/fake-paper-detector/refs_sample.bib`, 일부러 틀리게 만든 항목 포함)를 넣으면 이렇게 판정됩니다.
 
 | 항목 | 넣은 문제 | 판정 |
 |---|---|---|
@@ -90,14 +93,14 @@ AI가 만든 참고문헌에는 실제로 없는 논문이 섞입니다. 2025년
 **직접 실행**
 
 ```bash
-python skills/citation-check/scripts/check_refs.py refs.bib --abstracts --out citation_check
+python skills/fake-paper-detector/scripts/check_refs.py refs.bib --abstracts --out citation_check
 ```
 
 `.bib`, 한 줄에 하나씩 쓴 텍스트(APA·IEEE 등 어떤 양식이든), JSON을 읽습니다. 결과는 `citation_report.md`와 `citation_report.json`으로 저장됩니다.
 
 **개인정보**: 외부로 보내는 것은 참고문헌의 제목, 저자, 연도, 식별자뿐입니다. 원고 본문은 보내지 않습니다.
 
-## experiment-report: 실험 결과 정리
+## 자동 결과 정리 (auto-result-report)
 
 ![point plot 예시](docs/images/accuracy_point.png)
 
@@ -110,16 +113,16 @@ python skills/citation-check/scripts/check_refs.py refs.bib --abstracts --out ci
 **직접 실행**
 
 ```bash
-python skills/experiment-report/scripts/summarize.py results.csv --group method --compare baseline
-python skills/experiment-report/scripts/plot.py results.csv --kind point --x method --y accuracy --hue dataset --out figs/accuracy.png
-python skills/experiment-report/scripts/plot.py log.csv --kind line --x epoch --y val_loss --hue method
+python skills/auto-result-report/scripts/summarize.py results.csv --group method --compare baseline
+python skills/auto-result-report/scripts/plot.py results.csv --kind point --x method --y accuracy --hue dataset --out figs/accuracy.png
+python skills/auto-result-report/scripts/plot.py log.csv --kind line --x epoch --y val_loss --hue method
 ```
 
 ![line plot 예시](docs/images/val_loss.png)
 
 ---
 
-## remember-prefs: 요구를 기억해 다른 세션에도 적용
+## 규칙 기억 (remember-rules)
 
 대화 중에 "앞으로", "항상", "기억해"라고 하거나 **"하지 마", "쓰지 마", "금지"**라고 말하거나 같은 지적을 두 번 받으면, 그 요구를 한 가지씩 규칙으로 정리해 저장합니다.
 
@@ -132,7 +135,59 @@ python skills/experiment-report/scripts/plot.py log.csv --kind line --x epoch --
 **시험 (Claude Code)**
 - 폴더 범위: 스킬을 켠 세션에서 저장한 규칙을 **스킬 없이 연 새 세션**이 따랐고, 다른 폴더의 새 세션은 따르지 않았습니다.
 - 모든 세션 범위: 사용자 범위에 규칙(굵은 글씨 금지, 끝에 표식)을 저장한 뒤 서로 다른 두 폴더에서 새 세션을 열었더니 Opus 5·Sonnet·Haiku 모두 두 폴더에서 규칙을 지켰습니다(금지한 굵은 글씨는 0개, 규칙 없이 같은 질문을 하면 6개). 해당 조건이 없는 질문에는 적용되지 않았습니다.
-- 비슷한 스킬로 [claude-reflect](https://github.com/BayramAnnakov/claude-reflect)가 있습니다. 훅으로 수정 말투를 자동 포착하는 점과 검증 규모가 앞서고, remember-prefs는 금지 규칙·범위 선택·충돌 확인·수정/삭제 명령에 초점을 둡니다.
+- 비슷한 스킬로 [claude-reflect](https://github.com/BayramAnnakov/claude-reflect)가 있습니다. 훅으로 수정 말투를 자동 포착하는 점과 검증 규모가 앞서고, remember-rules는 금지 규칙·범위 선택·충돌 확인·수정/삭제 명령에 초점을 둡니다.
+
+## AI 결과 검수 (ai-work-review)
+
+AI가 쓴 분석과 논문 문장은 그럴듯해서 놓치기 쉽습니다. 이 스킬은 연구자가 매번 직접 치던 점검 질문 7개를 AI가 스스로 하게 합니다.
+
+| 시점 | 점검 | 하는 일 |
+|---|---|---|
+| 맡기기 전 | 내 생각과 비교 | 내 해석을 먼저 적게 하고, 결과와 같은 점·다른 점을 비교 |
+| 맡기기 전 | 나를 인터뷰 | 잘 쓰려면 더 알아야 할 것을 최대 3개 묻기 |
+| 결과 뒤 | 틀릴 수 있는 경우 | 이 결론이 틀릴 수 있는 구체적 조건 2~3개 |
+| 결과 뒤 | 원문 위치 | 주장마다 출처(파일·열·행, 논문·쪽). 못 찾으면 "확인 필요" |
+| 결과 뒤 | 마음대로 정한 것 | 사용자가 정해 주지 않았는데 AI가 정한 것(이상치 제외, 검정 선택 등) 목록 |
+| 결과 뒤 | 교수님 리허설 | 까다로운 지도교수가 물을 질문 3개 |
+| 거절한 뒤 | 규칙 한 줄 | 마음에 안 들었던 이유를 규칙 한 줄로 만들어 저장 제안 (`remember-rules`와 연결) |
+
+무엇을 연구할지, 왜 하는지는 AI가 정하지 않고, 내가 준 수치와 데이터는 바꾸지 않는다는 원칙이 깔려 있습니다. 이 점검 아이디어는 SNS에서 공유된 대학원생용 프롬프트 모음(예: 인스타그램의 @woorim_log, @phd.saebyeok 게시물)에서 영감을 얻었고, 문장과 구현은 새로 썼습니다.
+
+**시험 (Sonnet, 3회씩)**: "제안A가 두 데이터셋 모두에서 낫다"는 내 해석을 주고 논문 문단을 쓰게 했습니다. 스킬을 쓴 3회는 모두 검수 노트(틀릴 수 있는 경우, 원문 위치, 정한 것, 교수님 질문)를 붙였고, 데이터2에서는 제안A가 낫지 않다는 점을 짚어 문단에 반영했습니다. 스킬 없이는 검수 노트가 0회였습니다(데이터 불일치는 스킬 없이도 짚었습니다).
+
+## 논문 영어 다듬기 (paper-polish)
+
+영어 초안이나 한국어 초안을 논문 문장으로 다듬습니다. 숫자, 단위, 인용, 그림·표 번호, 주장의 세기는 바꾸지 않습니다. AI가 다듬다가 5 mm를 5 cm로 바꾸는 일을 막으려고, 다듬은 뒤 스크립트로 원문과 대조합니다.
+
+- `check_numbers.py`: 숫자(단위 포함), 인용 번호, 그림·표·식 번호가 원문과 같은지 비교하고, 단위·숫자 표기(5mm, um, n=5, 25-30 °C, % 대 percentage points 등)를 점검합니다. 차이가 있으면 종료 코드 1.
+- `check_terms.py`: 연구실 용어집에서 피하라고 한 표현이 남았는지 점검합니다.
+- `lab-profile.md`: 연구실 설정(분야, 철자, 단위, 용어집, 그림 규칙)을 한 번 적어 두면 두 스킬이 읽습니다. 양식은 `skills/paper-polish/references/lab-profile.template.md`입니다.
+- 한국어 초안은 번역하고, 원하면 문장별 `원문 | 수정문 | 바꾼 이유` 표로 나란히 보여 줍니다.
+
+예제: `examples/paper-polish/`의 `draft.txt`를 `revised_bad.txt`(0.5 mm를 0.5 cm로, 91.3%를 93.1%로, [3]을 [4]로, Fig. 4b를 4a로 일부러 바꿈)와 비교하면 10개 차이를 모두 짚고, `revised_good.txt`와 비교하면 통과합니다.
+
+**시험 (Sonnet, 3회씩)**: 같은 문단을 다듬게 했을 때 스킬을 쓴 3회는 모두 대조 스크립트를 돌렸습니다. 숫자는 스킬 없이도 안 바뀌었습니다(차이 0). 차이는 표기였습니다. 단위·숫자 표기 지적이 스킬 없이는 남은 글에 평균 1.3개, 스킬을 쓰면 0.3개였습니다. 숫자 보존 자체는 Sonnet이 원래 잘하는 편이라, 이 스킬의 가치는 "바뀌지 않았다는 증거"와 표기·용어 점검에 있습니다.
+
+## 논문 그림 점검 (paper-figure-check)
+
+논문 그림은 숫자보다 배치에서 자주 문제가 생깁니다. 라벨이 겹치고, 글자가 가장자리에서 잘리고, 한 단 폭으로 줄이면 글자가 너무 작아집니다. 이 스킬은 그림을 연구실 글꼴·색·단 폭으로 만들고(`lab_style.py`), **PDF를 열어 글자 상자의 위치를 계산**해 겹침과 잘림을 찾습니다(`check_pdf_layout.py`, PyMuPDF 필요: `pip install pymupdf`).
+
+| 코드 | 찾는 것 |
+|---|---|
+| OVERLAP | 글자끼리 겹침 |
+| EDGE | 페이지 가장자리에서 잘림 |
+| SMALL | `--target-width-mm` 폭으로 줄였을 때 `--min-pt`(기본 6 pt) 미만인 글자 |
+| FONT | Type 3 또는 임베드되지 않은 글꼴 |
+| IMAGE | 해상도가 낮은 래스터 이미지 |
+| WIDTH | 목표 폭과 페이지 폭이 다름 |
+
+`--annotate`를 주면 문제 위치에 빨간 상자를 그린 PNG를 만들어, 이미지를 볼 수 있는 모델과 사람이 바로 확인할 수 있습니다. 논문 전체 PDF(LaTeX, Word에서 내보낸 것)의 그림 쪽도 같은 방식으로 점검합니다. 이미지를 볼 수 없는 모델도 같은 결과를 얻습니다.
+
+예제: `examples/paper-figure-check/make_samples.py`가 일부러 망가뜨린 그림(`bad_figure.pdf`: 긴 라벨 겹침, 겹친 직접 라벨, 3.5 pt 글자, 잘린 글자)과 깨끗한 그림을 만듭니다. 검사기는 앞 그림에서 17개를 짚고 뒤 그림은 통과시킵니다.
+
+**시험 (Sonnet, 3회씩)**: 네 상자 파이프라인 그림을 한 단 폭 PDF로 그리게 했습니다. 스킬 없이 그린 그림 3개는 검사기로 보면 모두 문제가 9~11개(글자 겹침 8~10개와 Type 3 글꼴)였고, 스킬을 쓴 그림 3개는 모두 0개였습니다. 스킬을 쓴 3회는 모두 점검 스크립트를 돌렸습니다.
+
+영상으로 본 오픈소스 `nature-skills`(영어 문장 다듬기·숫자와 단위 확인·연구 그림 배치와 PDF 겹침 검사)의 기능을 참고해 연구실용으로 새로 만들었고, 그 저장소의 코드나 문구는 쓰지 않았습니다.
 
 ## 스킬이 있을 때와 없을 때 비교
 
@@ -149,9 +204,9 @@ python skills/experiment-report/scripts/plot.py log.csv --kind line --x epoch --
 
 ## 한계
 
-- citation-check: 책, 학위논문, 국내 학술지, 나온 지 얼마 안 된 논문은 DB에 없을 수 있어서 "찾을 수 없음"이 곧 가짜라는 뜻은 아닙니다. 주장 판정은 초록만 보기 때문에, 확신이 없으면 "판단 불가"로 둡니다. OpenAlex 키워드 검색은 API 키가 없으면 제한되므로 `OPENALEX_API_KEY` 환경변수를 설정하면 더 많이 찾습니다.
-- experiment-report: 독립 표본 비교(Welch t-검정)만 제공합니다. 대응 표본, 비모수 검정, 혼합모형 등이 필요하면 별도 분석이 필요합니다.
-- remember-prefs: 실제로 새 세션에서 적용되는 것은 Claude Code(Opus 5, Sonnet, Haiku)에서만 확인했습니다. `AGENTS.md`, `GEMINI.md`, `.cursor/rules`에 쓰는 위치는 각 도구의 문서를 따랐고 해당 도구에서는 아직 돌려 보지 못했습니다. 이미 열려 있는 세션에는 적용되지 않고, 새로 여는 세션부터 적용됩니다.
+- fake-paper-detector: 책, 학위논문, 국내 학술지, 나온 지 얼마 안 된 논문은 DB에 없을 수 있어서 "찾을 수 없음"이 곧 가짜라는 뜻은 아닙니다. 주장 판정은 초록만 보기 때문에, 확신이 없으면 "판단 불가"로 둡니다. OpenAlex 키워드 검색은 API 키가 없으면 제한되므로 `OPENALEX_API_KEY` 환경변수를 설정하면 더 많이 찾습니다.
+- auto-result-report: 독립 표본 비교(Welch t-검정)만 제공합니다. 대응 표본, 비모수 검정, 혼합모형 등이 필요하면 별도 분석이 필요합니다.
+- remember-rules: 실제로 새 세션에서 적용되는 것은 Claude Code(Opus 5, Sonnet, Haiku)에서만 확인했습니다. `AGENTS.md`, `GEMINI.md`, `.cursor/rules`에 쓰는 위치는 각 도구의 문서를 따랐고 해당 도구에서는 아직 돌려 보지 못했습니다. 이미 열려 있는 세션에는 적용되지 않고, 새로 여는 세션부터 적용됩니다.
 
 ## 근거 자료
 
@@ -165,9 +220,9 @@ python skills/experiment-report/scripts/plot.py log.csv --kind line --x epoch --
 
 Three free agent skills for research:
 
-- **citation-check** verifies that references exist via Crossref, OpenAlex, arXiv and DataCite. It flags fabricated entries, wrong metadata, DOIs that point to a different paper, and placeholders, then judges from abstracts whether each source supports the sentence citing it. Use `--lang en` for English reports.
-- **experiment-report** turns result CSV/XLSX files into descriptive statistics, Welch's t-tests with Holm correction and effect sizes, publication-style figures that the agent visually checks and fixes, and a short report where every number comes from the computed summary.
-- **remember-prefs** turns standing requests made in conversation ("always answer tersely") into numbered rules with scope and exceptions, saves them to `preferences.md`, and has `CLAUDE.md` import that file so new sessions follow them. It can list, update and remove rules, and backs up before every write. Tested on Claude Code only.
+- **fake-paper-detector** verifies that references exist via Crossref, OpenAlex, arXiv and DataCite. It flags fabricated entries, wrong metadata, DOIs that point to a different paper, and placeholders, then judges from abstracts whether each source supports the sentence citing it. Use `--lang en` for English reports.
+- **auto-result-report** turns result CSV/XLSX files into descriptive statistics, Welch's t-tests with Holm correction and effect sizes, publication-style figures that the agent visually checks and fixes, and a short report where every number comes from the computed summary.
+- **remember-rules** turns standing requests made in conversation ("always answer tersely") into numbered rules with scope and exceptions, saves them to `preferences.md`, and has `CLAUDE.md` import that file so new sessions follow them. It can list, update and remove rules, and backs up before every write. Tested on Claude Code only.
 
 Install with `/plugin marketplace add gwangmin5882-cloud/research-skills` (Claude Code) or `npx skills add gwangmin5882-cloud/research-skills`. Requires Python 3.8+, plus matplotlib for figures.
 

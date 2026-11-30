@@ -40,7 +40,7 @@ VERSION = "0.2.0"
 MAILTO = os.environ.get("CROSSREF_MAILTO", "").strip()
 OPENALEX_KEY = os.environ.get("OPENALEX_API_KEY", "").strip()
 S2_KEY = os.environ.get("S2_API_KEY", "").strip()   # optional Semantic Scholar key
-UA = f"research-skills-citation-check/{VERSION}" + (f" (mailto:{MAILTO})" if MAILTO else "")
+UA = f"research-skills-fake-paper-detector/{VERSION}" + (f" (mailto:{MAILTO})" if MAILTO else "")
 
 # ---------------------------------------------------------------- labels
 
@@ -997,7 +997,7 @@ def write_reports(results, out_dir, lang, src_name):
     now = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
 
     with open(os.path.join(out_dir, "citation_report.json"), "w", encoding="utf-8") as fh:
-        json.dump({"tool": f"citation-check {VERSION}", "input": src_name, "checked_at": now,
+        json.dump({"tool": f"fake-paper-detector {VERSION}", "input": src_name, "checked_at": now,
                    "counts": counts, "failure_types": type_counts, "results": results}, fh, ensure_ascii=False, indent=2)
 
     L = []

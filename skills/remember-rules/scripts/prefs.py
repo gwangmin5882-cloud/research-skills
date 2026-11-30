@@ -11,7 +11,7 @@ Targets (which tool reads it; default: claude). Set with --targets on add/sync; 
   claude  CLAUDE.md gets one import line  @.../preferences.md            (Claude Code)
   agents  AGENTS.md gets the rules inline: user ~/.codex/AGENTS.md, project ./AGENTS.md   (Codex, and tools that read AGENTS.md)
   gemini  GEMINI.md gets the rules inline: user ~/.gemini/GEMINI.md, project ./GEMINI.md  (Gemini CLI)
-  cursor  project ./.cursor/rules/remember-prefs.mdc (always applied). Cursor's user-level rules live in its settings
+  cursor  project ./.cursor/rules/remember-rules.mdc (always applied). Cursor's user-level rules live in its settings
           screen, so for those use `export` and paste the text.
 Chat apps without files (ChatGPT, Grok, Gemini app): `export` prints a block to paste into their custom instructions.
 
@@ -44,7 +44,7 @@ PREAMBLE = """이 규칙은 사용자가 지속적으로 지켜 달라고 말한
 - 규칙끼리 부딪치면 프로젝트 규칙이 사용자 전체 규칙보다, 더 최근 규칙(날짜가 늦은 것)이 이전 규칙보다 앞선다.
 - 사용자가 이번 대화에서 그때만 다르게 요청한 것은 그 요청을 따른다(금지 규칙 제외)."""
 
-HEADER = "# 사용자 선호 (remember-prefs 스킬이 관리)\n\n" + PREAMBLE + "\n"
+HEADER = "# 사용자 선호 (remember-rules 스킬이 관리)\n\n" + PREAMBLE + "\n"
 ENTRY = re.compile(r"^- \*\*(P\d{3})\*\* \[(.+?)\] (.+?)$")
 TARGETS_RE = re.compile(r"<!-- targets: (.*?) -->")
 
@@ -69,7 +69,7 @@ def target_file(scope, target):
     return {"claude": os.path.join(cwd, "CLAUDE.md"),
             "agents": os.path.join(cwd, "AGENTS.md"),
             "gemini": os.path.join(cwd, "GEMINI.md"),
-            "cursor": os.path.join(cwd, ".cursor", "rules", "remember-prefs.mdc")}[target]
+            "cursor": os.path.join(cwd, ".cursor", "rules", "remember-rules.mdc")}[target]
 
 
 def import_line(scope):
@@ -157,7 +157,7 @@ def link_claude(scope):
     if line in text:
         return f"claude: {path} already imports preferences.md"
     sep = "" if (not text or text.endswith("\n")) else "\n"
-    write_text(path, text + sep + ("\n" if text else "") + "# 사용자 선호 (remember-prefs)\n" + line + "\n")
+    write_text(path, text + sep + ("\n" if text else "") + "# 사용자 선호 (remember-rules)\n" + line + "\n")
     return f"claude: {path} now imports {pref_path(scope)}"
 
 

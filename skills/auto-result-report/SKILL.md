@@ -1,5 +1,5 @@
 ---
-name: experiment-report
+name: auto-result-report
 description: 실험 결과 CSV/TSV/엑셀(여러 seed, 조건, 지표, 학습 로그)을 통계 요약, 그래프, 보고서로 정리할 때 반드시 이 스킬을 쓴다. "실험 결과 정리", "표랑 그래프", "seed별 평균", "baseline 비교", "학습 곡선", "summarize my results.csv"에 해당한다. Turns raw experiment results into computed statistics (mean, SD, 95% CI, Welch t-test with Holm correction), figures that are checked before delivery, and a report whose every number comes from the computed summary and is checked sentence by sentence before delivery.
 license: MIT
 compatibility: Python 3.8+; matplotlib for figures; openpyxl only for .xlsx input.
@@ -98,6 +98,16 @@ Write `experiment_report/report.md` following `references/report-template.md`. W
 - **Significance claims need the corrected p-value and an effect size.** With several comparisons, use `p_holm`. With n of 3 to 5 seeds, prefer CIs and effect sizes over p-values, and say that n is small.
 - **Report what didn't work and what's odd** (outliers, missing runs, a condition that got worse). That is where the user learns something.
 - Keep it short. A results section, not a paper.
+
+## Paper-ready output (when the user says the result goes into a paper)
+
+If the user wants something to paste into a paper or thesis ("논문에 넣을", "paper figure", "Results 문장"), deliver exactly these three things on top of the normal files, and keep each short:
+
+1. **The test and why, in one line.** Take it from `test_rationale` in `summary.json` (also in `summary.md` under "Why this test"). Say it in the user's language and in one sentence, for example: which test, why that one fits these data, and what its limit is. Do not name a test the script did not run.
+2. **One figure.** Pick the single figure that answers the main question and render it with `--paper` (journal single-column width, 300 dpi, small text, no title; use `--paper double` for a two-column-wide figure). Put the explanation in the caption, not in the figure: what the error bars are, n per group. Look at it like any other figure (Step 4).
+3. **Two result sentences in paper style.** Past tense, the difference with its 95% CI and the corrected p or effect size, no "significantly" without a corrected p. Every number copied from `summary.json` with the rounding of `summary.md`. Then run Step 6 on these two sentences before handing them over.
+
+Do not write the discussion or claim a mechanism; say what the data show, and leave the interpretation to the user.
 
 ## Step 6: Check every number and claim in the report, then fix it
 

@@ -153,6 +153,7 @@ def main():
     ap.add_argument("--no-points", action="store_true", help="hide individual data points")
     ap.add_argument("--ylim", help="lo,hi")
     ap.add_argument("--logy", action="store_true")
+    ap.add_argument("--paper", nargs="?", const="single", choices=["single", "double"], help="journal-ready figure: single (3.4 in) or double (7 in) column width, 300 dpi, small text, no title")
     ap.add_argument("--width", type=float)
     ap.add_argument("--height", type=float, default=4.2)
     ap.add_argument("--dpi", type=int, default=150)
@@ -180,6 +181,14 @@ def main():
 
     n_panels = len(metrics)
     n_cats = max(1, len(xs))
+    if args.paper:
+        from matplotlib import rcParams as _rc
+        _rc.update({"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7, "axes.titlesize": 8})
+        args.width = (3.4 if args.paper == "single" else 7.0) / n_panels
+        if args.height == 4.2:
+            args.height = 2.6
+        args.dpi = max(args.dpi, 300)
+        args.title = ""
     width = args.width or min(14.0, max(5.0, 3.0 + 0.55 * n_cats * max(1, len(hues)) ** 0.6)) * (1 if n_panels == 1 else 0.8)
     fig, axes = plt.subplots(1, n_panels, figsize=(width * n_panels, args.height), squeeze=False)
     axes = axes[0]

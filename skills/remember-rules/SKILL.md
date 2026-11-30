@@ -1,5 +1,5 @@
 ---
-name: remember-prefs
+name: remember-rules
 description: 사용자가 "앞으로", "항상", "기억해", "하지 마", "쓰지 마", "금지", "절대", "always", "never"처럼 지속적인 요구나 금지를 말하면 반드시 이 스킬로 규칙을 저장한다. 저장한 규칙은 새 세션과 다른 폴더에서도 자동으로 지켜진다(Claude Code, Codex, Gemini CLI, Cursor). 같은 지적을 두 번 받았을 때, "내 설정 보여줘", "그 규칙 지워"에도 쓴다.
 license: MIT
 ---
@@ -16,7 +16,7 @@ license: MIT
 - 지속을 뜻하는 말: "앞으로", "항상", "매번", "다음에도", "계속", "기억해"
 - **금지를 뜻하는 말: "하지 마", "~말아 줘", "쓰지 마", "금지", "절대", "never"**
 - 같은 종류의 지적을 이 대화에서 두 번 이상 받음 (예: 두 번째로 "너무 길어", "또 이모지 썼네")
-- 사용자가 "/remember-prefs" 또는 "이거 기억해"라고 함
+- 사용자가 "/remember-rules" 또는 "이거 기억해"라고 함
 
 저장하지 않는다:
 - 이번 한 번만 필요한 지시 ("이 표만 영어로")
@@ -63,7 +63,7 @@ license: MIT
 | Claude Code | `claude` | `~/.claude/CLAUDE.md`(사용자) / `./CLAUDE.md`(프로젝트) | 불러오기 한 줄(`@…/preferences.md`) |
 | Codex 등 AGENTS.md를 읽는 도구 | `agents` | `~/.codex/AGENTS.md` / `./AGENTS.md` | 규칙을 본문에 직접 기록 |
 | Gemini CLI | `gemini` | `~/.gemini/GEMINI.md` / `./GEMINI.md` | 규칙을 본문에 직접 기록 |
-| Cursor | `cursor` | `./.cursor/rules/remember-prefs.mdc` (항상 적용) | 프로젝트 범위만. 사용자 전체 규칙은 Cursor 설정 화면에 붙여 넣는다 |
+| Cursor | `cursor` | `./.cursor/rules/remember-rules.mdc` (항상 적용) | 프로젝트 범위만. 사용자 전체 규칙은 Cursor 설정 화면에 붙여 넣는다 |
 | ChatGPT, Grok, Gemini 앱 등 파일을 못 쓰는 곳 | (없음) | 사용자의 맞춤 설정 | `export`로 텍스트를 뽑아 붙여 넣게 안내 |
 
 도구별 파일 위치는 각 도구의 문서를 따른 것이다. 실제로 새 세션에서 적용되는 것은 Claude Code에서 확인했고, 나머지는 해당 도구에서 한 번 확인해 보라고 사용자에게 알린다.
